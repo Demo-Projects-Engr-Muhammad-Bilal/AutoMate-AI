@@ -188,3 +188,29 @@ def test_remote_postgres_connections_are_encrypted():
 
     local = make_url("postgresql+pg8000://u:p@127.0.0.1:54329/automate")
     assert _postgres_connect_args(local, None) == {}
+
+
+def test_database_diagnostics_give_hints_without_leaking_password():
+    from app.database.session import describe_database_url, diagnose_database_error
+
+    secret = "S3cretPassw0rd"
+    pooler = f"postgresql+psycopg://postgres.abcd:{secret}@aws-1-eu-west-1.pooler.supabase.com:5432/postgres"
+    direct = f"postgresql+psycopg://postgres:{secret}@db.abcd.supabase.co:5432/postgres"
+    pg8000 = f"postgresql+pg8000://postgres.abcd:{secret}@aws-1-eu-west-1.pooler.supabase.com:5432/postgres"
+
+    cases = [
+        (ModuleNotFoundError("No module named 'pg8000'"), pg8000, "postgresql://"),
+        (Exception('password authentication failed for user "postgres.abcd"'), pooler, "wrong database password"),
+        (Exception("FATAL: Tenant or user not found"), pooler, "postgres.<project-ref>"),
+        (Exception("connection failed: Network is unreachable"), direct, "Session pooler"),
+        (Exception("boom"), "postgresql+psycopg://u@aws-1.pooler.supabase.com:5432/postgres", "no password"),
+    ]
+    for exc, url, expected in cases:
+        text = diagnose_database_error(exc, url)
+        assert expected in text, text
+        assert secret not in text
+
+    assert "host_type=supabase-pooler" in describe_database_url(pooler)
+    assert "host_type=supabase-direct" in describe_database_url(direct)
+    assert secret not in describe_database_url(pooler)
+    assert describe_database_url("not a url") == "DATABASE_URL is not a valid database URL"

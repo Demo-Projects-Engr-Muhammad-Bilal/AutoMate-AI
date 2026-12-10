@@ -1,5 +1,6 @@
 """Database engine and session management (SQLAlchemy 2.0, synchronous)."""
 
+import logging
 import ssl
 from collections.abc import Iterator
 from functools import lru_cache
@@ -9,6 +10,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
 
+logger = logging.getLogger(__name__)
 
 class Base(DeclarativeBase):
     pass
@@ -64,10 +66,52 @@ def get_db() -> Iterator[Session]:
         session.close()
 
 
+def describe_database_url(raw_url: str) -> str:
+    """Safe summary of the configured database (never includes the password)."""
+    try:
+        url = make_url(raw_url)
+    except Exception:
+        return "DATABASE_URL is not a valid database URL"
+    if url.drivername.startswith("sqlite"):
+        return "driver=sqlite"
+    host = url.host or ""
+    if host.endswith("pooler.supabase.com"):
+        kind = "supabase-pooler"
+    elif host.endswith("supabase.co"):
+        kind = "supabase-direct"
+    elif host in LOCAL_HOSTS:
+        kind = "local"
+    else:
+        kind = "other"
+    return f"driver={url.drivername} host_type={kind} port={url.port} database={url.database} has_password={bool(url.password)}"
+
+
+def diagnose_database_error(exc: Exception, raw_url: str) -> str:
+    """Turn a connection failure into an actionable hint without leaking secrets."""
+    message = str(exc).lower()
+    summary = describe_database_url(raw_url)
+    if "pg8000" in message or "no module named" in message or "can't load plugin" in message:
+        hint = "driver not installed: on Render DATABASE_URL must start with postgresql:// (not postgresql+pg8000://)"
+    elif "password authentication failed" in message or "authentication failed" in message:
+        hint = "wrong database password or user (check the password in the Supabase connection string)"
+    elif "tenant or user not found" in message:
+        hint = "Supabase pooler does not recognise the user: the user must be postgres.<project-ref>"
+    elif "supabase-direct" in summary or "network is unreachable" in message or "could not translate host" in message:
+        hint = "host unreachable: use the Supabase Session pooler string (host ends in pooler.supabase.com), not the direct connection"
+    elif "has_password=False" in summary:
+        hint = "DATABASE_URL has no password"
+    elif "timeout" in message or "timed out" in message:
+        hint = "connection timed out"
+    else:
+        hint = "unexpected error"
+    return f"{type(exc).__name__}: {hint} [{summary}]"
+
+
 def check_database() -> bool:
     try:
         with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception:
+    except Exception as exc:
+        logger.error("Database check failed: %s", diagnose_database_error(exc, get_settings().database_url))
         return False
