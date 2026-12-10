@@ -1,0 +1,249 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowUp, CarFront, RotateCcw, TriangleAlert } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ApiError, getConversation, sendChatMessage, type ChatMessage } from "@/lib/api";
+import { getSessionId, getStoredConversationId, storeConversationId } from "@/lib/chat-session";
+import { cn } from "@/lib/utils";
+
+const SUGGESTIONS = [
+  "What can you help me with?",
+  "I'm looking for an automatic SUV",
+  "How do I book a test drive?",
+];
+
+const MAX_LENGTH = 2000;
+
+type PendingMessage = ChatMessage & { failed?: boolean };
+
+export function ChatWindow() {
+  const [messages, setMessages] = useState<PendingMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [lastFailed, setLastFailed] = useState<string | null>(null);
+  const conversationId = useRef<string | null>(null);
+  const sessionId = useRef<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Restore this browser's conversation, if any.
+  useEffect(() => {
+    sessionId.current = getSessionId();
+    const stored = getStoredConversationId();
+    if (!stored) return;
+    conversationId.current = stored;
+    getConversation(stored, sessionId.current)
+      .then((conv) => setMessages(conv.messages))
+      .catch((err) => {
+        // Only forget the conversation if the backend says it doesn't exist;
+        // a temporary outage must not lose the customer's history.
+        if (err instanceof ApiError && err.status === 404) {
+          conversationId.current = null;
+          storeConversationId(null);
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+  }, [messages, sending]);
+
+  const send = useCallback(
+    async (text: string, retrying = false) => {
+      const message = text.trim();
+      if (!message || sending) return;
+      setError(null);
+      setLastFailed(null);
+      setSending(true);
+      if (!retrying) {
+        setMessages((prev) => [
+          ...prev,
+          { id: `local-${Date.now()}`, role: "user", content: message, created_at: new Date().toISOString() },
+        ]);
+        setInput("");
+      } else {
+        setMessages((prev) => prev.map((m) => (m.failed ? { ...m, failed: false } : m)));
+      }
+
+      try {
+        const res = await sendChatMessage({
+          message,
+          sessionId: sessionId.current ?? getSessionId(),
+          conversationId: conversationId.current,
+        });
+        conversationId.current = res.conversation_id;
+        storeConversationId(res.conversation_id);
+        setMessages((prev) => [...prev, res.reply]);
+      } catch (err) {
+        const apiError = err instanceof ApiError ? err : null;
+        if (apiError?.conversationId) {
+          conversationId.current = apiError.conversationId;
+          storeConversationId(apiError.conversationId);
+        }
+        if (apiError?.code === "not_found") {
+          // Stored conversation no longer exists; start fresh on the next send.
+          conversationId.current = null;
+          storeConversationId(null);
+        }
+        setError(apiError?.message ?? "Something went wrong. Please try again.");
+        setLastFailed(message);
+        setMessages((prev) => {
+          const copy = [...prev];
+          for (let i = copy.length - 1; i >= 0; i--) {
+            if (copy[i].role === "user") {
+              copy[i] = { ...copy[i], failed: true };
+              break;
+            }
+          }
+          return copy;
+        });
+      } finally {
+        setSending(false);
+      }
+    },
+    [sending],
+  );
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void send(input);
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void send(input);
+    }
+  }
+
+  function startNewChat() {
+    conversationId.current = null;
+    storeConversationId(null);
+    setMessages([]);
+    setError(null);
+    setLastFailed(null);
+  }
+
+  return (
+    <section
+      aria-label="Showroom assistant chat"
+      className="flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_24px_60px_-30px_rgba(28,25,23,0.35)]"
+    >
+      <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-full bg-stone-900 text-amber-300">
+            <CarFront className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-stone-900">Showroom assistant</p>
+            <p className="text-xs text-stone-500">Usually replies in a few seconds</p>
+          </div>
+        </div>
+        {messages.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={startNewChat} disabled={sending}>
+            New chat
+          </Button>
+        )}
+      </header>
+
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-6" role="log" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="mx-auto max-w-sm pt-6 text-center">
+            <p className="text-base font-medium text-stone-900">Hi, how can we help today?</p>
+            <p className="mt-1 text-sm text-stone-500">
+              Ask about the showroom, the cars you&apos;re considering, or booking a test drive.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void send(s)}
+                  className="rounded-xl border border-stone-200 px-4 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-amber-400 hover:bg-amber-50"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {messages.map((m) => (
+          <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+            <div
+              data-role={m.role}
+              className={cn(
+                "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                m.role === "user"
+                  ? "rounded-br-md bg-stone-900 text-stone-50"
+                  : "rounded-bl-md bg-stone-100 text-stone-800",
+                m.failed && "opacity-60",
+              )}
+            >
+              {m.content}
+            </div>
+          </div>
+        ))}
+
+        {sending && (
+          <div className="flex justify-start" aria-label="Assistant is typing">
+            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-stone-100 px-4 py-3.5">
+              {[0, 150, 300].map((delay) => (
+                <span
+                  key={delay}
+                  className="size-1.5 animate-bounce rounded-full bg-stone-400"
+                  style={{ animationDelay: `${delay}ms` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      {error && (
+        <div role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-800">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="flex-1">{error}</span>
+          {lastFailed && (
+            <button
+              type="button"
+              onClick={() => void send(lastFailed, true)}
+              className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+            >
+              <RotateCcw className="size-3.5" aria-hidden /> Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-stone-200 p-3">
+        <label htmlFor="chat-input" className="sr-only">
+          Message
+        </label>
+        <Textarea
+          id="chat-input"
+          value={input}
+          onChange={(e) => setInput(e.target.value.slice(0, MAX_LENGTH))}
+          onKeyDown={onKeyDown}
+          placeholder="Type your message…"
+          rows={1}
+          className="max-h-32 min-h-11 resize-none border-stone-200 bg-stone-50 focus-visible:bg-white"
+          disabled={sending}
+        />
+        <Button
+          type="submit"
+          size="icon"
+          aria-label="Send message"
+          disabled={sending || !input.trim()}
+          className="size-11 shrink-0 rounded-xl bg-amber-400 text-stone-900 hover:bg-amber-300"
+        >
+          <ArrowUp className="size-5" aria-hidden />
+        </Button>
+      </form>
+    </section>
+  );
+}

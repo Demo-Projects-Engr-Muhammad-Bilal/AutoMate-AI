@@ -1,0 +1,146 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ChatWindow } from "./chat-window";
+
+function jsonResponse(status: number, body: unknown) {
+  return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+}
+
+function reply(content: string, conversationId = "11111111-1111-1111-1111-111111111111") {
+  return {
+    conversation_id: conversationId,
+    reply: { id: crypto.randomUUID(), role: "assistant", content, created_at: new Date().toISOString() },
+  };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("ChatWindow", () => {
+  it("sends a message and shows the assistant reply", async () => {
+    const fetchMock = vi.fn().mockImplementation(() => jsonResponse(200, reply("Hello! How can I help?")));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+
+    await user.type(screen.getByLabelText("Message"), "Hi there");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText("Hello! How can I help?")).toBeInTheDocument();
+    expect(screen.getByText("Hi there")).toBeInTheDocument();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/chat$/);
+    const body = JSON.parse(init.body);
+    expect(body.message).toBe("Hi there");
+    expect(body.session_id).toMatch(/^[a-f0-9]{32}$/);
+    expect(body.conversation_id).toBeNull();
+    expect(localStorage.getItem("automate-ai.conversation-id")).toBe("11111111-1111-1111-1111-111111111111");
+  });
+
+  it("reuses the conversation id for follow-up messages", async () => {
+    const fetchMock = vi.fn().mockImplementation(() => jsonResponse(200, reply("ok")));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+
+    await user.type(screen.getByLabelText("Message"), "first{Enter}");
+    await screen.findByText("ok");
+    await user.type(screen.getByLabelText("Message"), "second{Enter}");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).conversation_id).toBe("11111111-1111-1111-1111-111111111111");
+  });
+
+  it("shows a friendly error with retry when the network fails", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => Promise.reject(new TypeError("Failed to fetch")))
+      .mockImplementationOnce(() => jsonResponse(200, reply("Back online")));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+
+    await user.click(screen.getByRole("button", { name: "What can you help me with?" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't reach the showroom assistant");
+
+    await user.click(screen.getByRole("button", { name: /retry/i }));
+    expect(await screen.findByText("Back online")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    // The user's message is shown once, not duplicated by the retry.
+    expect(screen.getAllByText("What can you help me with?")).toHaveLength(1);
+  });
+
+  it("shows the backend's error message and keeps the conversation id", async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      jsonResponse(429, {
+        error: {
+          code: "ai_rate_limited",
+          message: "The assistant is receiving too many requests.",
+          conversation_id: "22222222-2222-2222-2222-222222222222",
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+
+    await user.type(screen.getByLabelText("Message"), "hello{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("too many requests");
+    expect(localStorage.getItem("automate-ai.conversation-id")).toBe("22222222-2222-2222-2222-222222222222");
+  });
+
+  it("restores a stored conversation on load", async () => {
+    localStorage.setItem("automate-ai.session-id", "a".repeat(32));
+    localStorage.setItem("automate-ai.conversation-id", "33333333-3333-3333-3333-333333333333");
+    const fetchMock = vi.fn().mockImplementation(() =>
+      jsonResponse(200, {
+        id: "33333333-3333-3333-3333-333333333333",
+        channel: "website",
+        created_at: new Date().toISOString(),
+        messages: [
+          { id: "1", role: "user", content: "Earlier question", created_at: new Date().toISOString() },
+          { id: "2", role: "assistant", content: "Earlier answer", created_at: new Date().toISOString() },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ChatWindow />);
+
+    expect(await screen.findByText("Earlier answer")).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0][0]).toContain("session_id=" + "a".repeat(32));
+  });
+
+  it("keeps the stored conversation when history cannot be loaded because of an outage", async () => {
+    localStorage.setItem("automate-ai.conversation-id", "44444444-4444-4444-4444-444444444444");
+    const fetchMock = vi.fn().mockImplementation(() => Promise.reject(new TypeError("Failed to fetch")));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ChatWindow />);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(localStorage.getItem("automate-ai.conversation-id")).toBe("44444444-4444-4444-4444-444444444444");
+  });
+
+  it("forgets a stored conversation the backend no longer knows", async () => {
+    localStorage.setItem("automate-ai.conversation-id", "55555555-5555-5555-5555-555555555555");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(() => jsonResponse(404, { error: { code: "not_found", message: "Conversation not found." } })),
+    );
+    render(<ChatWindow />);
+
+    await waitFor(() => expect(localStorage.getItem("automate-ai.conversation-id")).toBeNull());
+  });
+
+  it("does not send blank messages", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+
+    await user.type(screen.getByLabelText("Message"), "   {Enter}");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
