@@ -56,3 +56,35 @@ extensions in the virtualenv (SQLAlchemy's Cython modules and `psycopg-binary`).
   `DISABLE_SQLALCHEMY_CEXT=1 pip install --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy`
 - PostgreSQL is reached with the pure-Python `pg8000` driver (`postgresql+pg8000://...`).
 Render and other machines use the normal wheels and `psycopg`.
+
+## Real-service verification (2026-12-10, after credentials were added)
+
+Credentials were checked for format only; no value was printed or logged.
+
+| Check | Result |
+|---|---|
+| Gemini key | Valid. Listed 27 text models; `gemini-3.5-flash` is available. |
+| Gemini availability | All `gemini-3.x-flash` models returned **503 "high demand"** at first; `gemini-3.5-flash-lite` answered. Fixed by adding retries and a fallback model (below). |
+| Supabase connection | Connected to PostgreSQL 17 through the session pooler. |
+| Supabase TLS | **Was unencrypted** (the pg8000 driver doesn't use TLS by default). Fixed; the client socket is now TLS 1.3. |
+| Migration | Applied to Supabase; a second run skipped it. `conversations`, `messages` and `schema_migrations` all have RLS enabled. |
+| Backend tests against Supabase | 23 passed (`TEST_DATABASE_URL` = Supabase URL; tables were empty beforehand). |
+| Backend tests (SQLite) / frontend tests | 23 passed / 8 passed |
+| End-to-end in browser (real Gemini + Supabase) | 3 messages: general question answered; price question refused without inventing a price; "which car did I ask about?" answered correctly from stored history. 6 rows stored in Supabase with `provider = gemini`. |
+| Resilience seen live | One turn hit a 503 and succeeded on retry; one turn timed out on `gemini-3.5-flash` after 20 s and was answered by the fallback `gemini-3.5-flash-lite`. |
+
+Fixes made during verification:
+1. `GeminiClient` now retries 500/502/503/504 (2 attempts, short backoff), then tries
+   `GEMINI_FALLBACK_MODELS` (default `gemini-3.5-flash-lite`). A 429 moves straight to the
+   next model; 400/401/403 are not retried. Request timeout lowered from 30 s to 20 s.
+2. Every non-local PostgreSQL connection is encrypted (equivalent to `sslmode=require`).
+   Setting `DATABASE_SSL_ROOT_CERT` to Supabase's CA file enables full certificate checks.
+3. `scripts/apply_migrations.py` now uses the backend's own engine (same driver and TLS),
+   so it works on this PC.
+4. System prompt: the assistant no longer offers to take contact details or arrange
+   callbacks, because nothing stores them until Sprint 2.
+
+Known limitations: Gemini Flash models were under heavy load during testing, so a reply can
+take 20-30 s when the primary model times out and the fallback answers. Note that
+`pg_stat_ssl` reports the pooler's internal connection, not the client's, so check TLS on
+the client socket.

@@ -22,3 +22,7 @@ Date: 2026-12-10. Status: accepted.
    and no fake assistant reply is stored.
 7. **No `@vitejs/plugin-react` in frontend tests.** Its current release has a Babel 8 peer
    conflict; Vitest's built-in JSX transform is enough.
+8. **Gemini retry and fallback.** Live testing showed Flash models returning 503 under load.
+   The client retries transient errors, then falls back to `GEMINI_FALLBACK_MODELS`.
+9. **TLS for every remote database connection.** Encrypted by default (`sslmode=require`
+   equivalent); full verification is available through `DATABASE_SSL_ROOT_CERT`.

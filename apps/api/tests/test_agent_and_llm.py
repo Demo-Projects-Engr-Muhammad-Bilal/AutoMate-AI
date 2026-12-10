@@ -59,24 +59,37 @@ def test_supabase_url_gets_psycopg_driver():
     assert s.database_url.startswith("postgresql+psycopg://")
 
 
-# --- Gemini client error mapping (the Google client is faked; no network) ---
+# --- Gemini client retry, fallback and error mapping (Google client faked; no network) ---
 
 class _FakeResponse:
     def __init__(self, text):
         self.text = text
 
 
-def _gemini_with(behaviour):
-    client = GeminiClient.__new__(GeminiClient)
+def _api_error(code):
+    from google.genai import errors
+
+    cls = errors.ClientError if code < 500 else errors.ServerError
+    return cls(code, {"error": {"code": code, "message": "x", "status": "X"}})
+
+
+def _gemini_with(behaviour, fallback_models=None, retries=2):
+    """behaviour(model, call_no) returns a response or raises."""
     from google.genai import types
 
+    client = GeminiClient.__new__(GeminiClient)
     client._types = types
-    client._model = "test-model"
+    client._model = "primary"
+    client._models = ["primary", *(fallback_models or [])]
+    client._retries = retries
+    client._backoff = 0
+    client.calls = []
 
     class Models:
         def generate_content(self, **kwargs):
             client.last_kwargs = kwargs
-            return behaviour()
+            client.calls.append(kwargs["model"])
+            return behaviour(kwargs["model"], len(client.calls))
 
     class FakeClient:
         models = Models()
@@ -86,7 +99,7 @@ def _gemini_with(behaviour):
 
 
 def test_gemini_maps_roles_and_returns_text():
-    client = _gemini_with(lambda: _FakeResponse("  Hello!  "))
+    client = _gemini_with(lambda m, n: _FakeResponse("  Hello!  "))
     out = client.generate("sys", [ChatTurn("user", "a"), ChatTurn("assistant", "b"), ChatTurn("user", "c")])
     assert out == "Hello!"
     roles = [c.role for c in client.last_kwargs["contents"]]
@@ -94,25 +107,84 @@ def test_gemini_maps_roles_and_returns_text():
     assert client.last_kwargs["config"].system_instruction == "sys"
 
 
-def test_gemini_rate_limit_maps_to_429_error():
-    from google.genai import errors
+def test_gemini_retries_transient_503_on_same_model():
+    def flaky(model, n):
+        if n == 1:
+            raise _api_error(503)
+        return _FakeResponse("ok")
 
-    def boom():
-        raise errors.ClientError(429, {"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED"}})
+    client = _gemini_with(flaky)
+    assert client.generate("sys", [ChatTurn("user", "hi")]) == "ok"
+    assert client.calls == ["primary", "primary"]
 
+
+def test_gemini_falls_back_when_primary_is_overloaded():
+    def overloaded(model, n):
+        if model == "primary":
+            raise _api_error(503)
+        return _FakeResponse("from fallback")
+
+    client = _gemini_with(overloaded, fallback_models=["backup"])
+    assert client.generate("sys", [ChatTurn("user", "hi")]) == "from fallback"
+    assert client.calls == ["primary", "primary", "backup"]
+
+
+def test_gemini_falls_back_on_rate_limit_without_retrying_same_model():
+    def limited(model, n):
+        if model == "primary":
+            raise _api_error(429)
+        return _FakeResponse("ok")
+
+    client = _gemini_with(limited, fallback_models=["backup"])
+    assert client.generate("sys", [ChatTurn("user", "hi")]) == "ok"
+    assert client.calls == ["primary", "backup"]
+
+
+def test_gemini_rate_limit_on_every_model_maps_to_429_error():
     with pytest.raises(AIRateLimitedError):
-        _gemini_with(boom).generate("sys", [ChatTurn("user", "hi")])
+        _gemini_with(lambda m, n: (_ for _ in ()).throw(_api_error(429)), fallback_models=["backup"]).generate(
+            "sys", [ChatTurn("user", "hi")]
+        )
 
 
-def test_gemini_server_and_network_errors_map_to_unavailable():
-    from google.genai import errors
+def test_gemini_auth_errors_are_not_retried():
+    client = _gemini_with(lambda m, n: (_ for _ in ()).throw(_api_error(403)), fallback_models=["backup"])
+    with pytest.raises(AIServiceUnavailableError):
+        client.generate("sys", [ChatTurn("user", "hi")])
+    assert client.calls == ["primary"]
 
-    def server():
-        raise errors.ServerError(503, {"error": {"code": 503, "message": "down", "status": "UNAVAILABLE"}})
 
-    def network():
+def test_gemini_server_network_and_empty_errors_map_to_unavailable():
+    def server(m, n):
+        raise _api_error(503)
+
+    def network(m, n):
         raise TimeoutError("timed out")
 
-    for behaviour in (server, network, lambda: _FakeResponse("")):
+    for behaviour in (server, network, lambda m, n: _FakeResponse("")):
         with pytest.raises(AIServiceUnavailableError):
-            _gemini_with(behaviour).generate("sys", [ChatTurn("user", "hi")])
+            _gemini_with(behaviour, fallback_models=["backup"]).generate("sys", [ChatTurn("user", "hi")])
+
+
+def test_fallback_models_setting_is_parsed():
+    s = Settings(gemini_fallback_models=" a , b ,")
+    assert s.gemini_fallback_model_list == ["a", "b"]
+
+
+def test_remote_postgres_connections_are_encrypted():
+    import ssl
+
+    from sqlalchemy import make_url
+
+    from app.database.session import _postgres_connect_args
+
+    remote_pg8000 = make_url("postgresql+pg8000://u:p@aws-1-x.pooler.supabase.com:5432/postgres")
+    ctx = _postgres_connect_args(remote_pg8000, None)["ssl_context"]
+    assert isinstance(ctx, ssl.SSLContext)
+
+    remote_psycopg = make_url("postgresql+psycopg://u:p@db.example.supabase.co:5432/postgres")
+    assert _postgres_connect_args(remote_psycopg, None) == {"sslmode": "require"}
+    assert _postgres_connect_args(remote_psycopg, "ca.crt") == {"sslmode": "verify-full", "sslrootcert": "ca.crt"}
+
+    local = make_url("postgresql+pg8000://u:p@127.0.0.1:54329/automate")
+    assert _postgres_connect_args(local, None) == {}

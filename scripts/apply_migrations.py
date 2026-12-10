@@ -3,48 +3,55 @@
 Usage (from repo root, with the API virtualenv):
     apps/api/.venv/Scripts/python scripts/apply_migrations.py
 
-Records applied files in public.schema_migrations so each file runs once.
-Reads DATABASE_URL from the environment or apps/api/.env.
+Uses the backend's own engine (same driver and TLS settings, DATABASE_URL from
+the environment or apps/api/.env) and records applied files in
+public.schema_migrations so each file runs once. Each file runs in one transaction.
+Migration files must not use dollar-quoted bodies (statements are split on ';').
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
-import psycopg
-
 ROOT = Path(__file__).resolve().parents[1]
+API_DIR = ROOT / "apps" / "api"
 MIGRATIONS = ROOT / "supabase" / "migrations"
 
+sys.path.insert(0, str(API_DIR))
+os.chdir(API_DIR)  # so Settings finds apps/api/.env
 
-def database_url() -> str:
-    url = os.environ.get("DATABASE_URL")
-    env_file = ROOT / "apps" / "api" / ".env"
-    if not url and env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("DATABASE_URL="):
-                url = line.split("=", 1)[1].strip().strip('"')
-    if not url or not url.startswith(("postgres://", "postgresql")):
-        sys.exit("DATABASE_URL must be set to a PostgreSQL URL")
-    return url.replace("postgresql+psycopg://", "postgresql://")
+from sqlalchemy import text  # noqa: E402
+
+from app.database.session import get_engine  # noqa: E402
+
+
+def statements(sql: str) -> list[str]:
+    without_comments = re.sub(r"--[^\n]*", "", sql)
+    return [s.strip() for s in without_comments.split(";") if s.strip()]
 
 
 def main() -> None:
-    with psycopg.connect(database_url(), autocommit=True) as conn:
-        conn.execute(
+    engine = get_engine()
+    if engine.dialect.name != "postgresql":
+        sys.exit("DATABASE_URL must point to PostgreSQL")
+    with engine.begin() as conn:
+        conn.execute(text(
             "create table if not exists public.schema_migrations "
             "(filename text primary key, applied_at timestamptz not null default now())"
-        )
-        conn.execute("alter table public.schema_migrations enable row level security")
-        applied = {row[0] for row in conn.execute("select filename from public.schema_migrations")}
-        for path in sorted(MIGRATIONS.glob("*.sql")):
-            if path.name in applied:
-                print(f"skip   {path.name}")
-                continue
-            with conn.transaction():
-                conn.execute(path.read_text(encoding="utf-8"))
-                conn.execute("insert into public.schema_migrations (filename) values (%s)", (path.name,))
-            print(f"apply  {path.name}")
+        ))
+        conn.execute(text("alter table public.schema_migrations enable row level security"))
+        applied = set(conn.execute(text("select filename from public.schema_migrations")).scalars())
+
+    for path in sorted(MIGRATIONS.glob("*.sql")):
+        if path.name in applied:
+            print(f"skip   {path.name}")
+            continue
+        with engine.begin() as conn:
+            for stmt in statements(path.read_text(encoding="utf-8")):
+                conn.exec_driver_sql(stmt)
+            conn.execute(text("insert into public.schema_migrations (filename) values (:f)"), {"f": path.name})
+        print(f"apply  {path.name}")
 
 
 if __name__ == "__main__":

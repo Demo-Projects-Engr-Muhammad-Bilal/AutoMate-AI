@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     # Database: Supabase PostgreSQL in deployed environments. A SQLite URL is accepted
     # for local tests only.
     database_url: str = "sqlite:///./automate_dev.db"
+    # Optional path to Supabase's CA certificate; enables full server verification.
+    database_ssl_root_cert: str | None = None
 
     # LLM. "gemini" is the real provider. "mock" is a deterministic offline provider for
     # local development and automated tests; it is refused in production.
@@ -24,7 +26,9 @@ class Settings(BaseSettings):
     # Verify the identifier against https://ai.google.dev/gemini-api/docs/models
     # (or scripts/list_gemini_models.py) before deploying.
     gemini_model: str = "gemini-3.5-flash"
-    gemini_timeout_seconds: float = 30.0
+    # Tried in order when the primary model is overloaded (503), rate limited or unavailable.
+    gemini_fallback_models: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = 20.0
 
     # Comma-separated list of allowed browser origins.
     cors_origins: str = "http://localhost:3000"
@@ -45,6 +49,10 @@ class Settings(BaseSettings):
         if self.app_env == "production" and self.llm_provider == "mock":
             raise ValueError("LLM_PROVIDER=mock is not allowed when APP_ENV=production")
         return self
+
+    @property
+    def gemini_fallback_model_list(self) -> list[str]:
+        return [m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:
