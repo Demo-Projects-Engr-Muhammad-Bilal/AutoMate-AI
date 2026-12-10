@@ -102,9 +102,24 @@ def diagnose_database_error(exc: Exception, raw_url: str) -> str:
         hint = "DATABASE_URL has no password"
     elif "timeout" in message or "timed out" in message:
         hint = "connection timed out"
+    elif "allow" in message and "list" in message or "restrict" in message:
+        hint = "blocked by Supabase Network Restrictions: allow all IPs or add Render's outbound IPs"
+    elif "server closed the connection" in message or "ssl" in message:
+        hint = "connection closed during TLS/startup"
     else:
         hint = "unexpected error"
-    return f"{type(exc).__name__}: {hint} [{summary}]"
+    return f"{type(exc).__name__}: {hint} [{summary}] detail: {_sanitize(str(exc), raw_url)}"
+
+
+def _sanitize(text_: str, raw_url: str, limit: int = 400) -> str:
+    """Single-line error text with the password removed."""
+    try:
+        password = make_url(raw_url).password
+    except Exception:
+        password = None
+    if password:
+        text_ = text_.replace(password, "***")
+    return " ".join(text_.split())[:limit]
 
 
 def check_database() -> bool:

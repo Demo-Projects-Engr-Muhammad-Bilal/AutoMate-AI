@@ -214,3 +214,14 @@ def test_database_diagnostics_give_hints_without_leaking_password():
     assert "host_type=supabase-direct" in describe_database_url(direct)
     assert secret not in describe_database_url(pooler)
     assert describe_database_url("not a url") == "DATABASE_URL is not a valid database URL"
+
+
+def test_database_diagnostics_include_sanitized_detail():
+    from app.database.session import diagnose_database_error
+
+    url = "postgresql+psycopg://postgres.abcd:S3cretPassw0rd@aws-0-x.pooler.supabase.com:5432/postgres"
+    exc = Exception('connection failed: server said "S3cretPassw0rd" weird\nsecond line')
+    text = diagnose_database_error(exc, url)
+    assert "S3cretPassw0rd" not in text
+    assert "detail: connection failed: server said \"***\" weird second line" in text
+    assert "\n" not in text
