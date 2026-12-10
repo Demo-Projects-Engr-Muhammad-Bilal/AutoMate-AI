@@ -35,6 +35,13 @@ class Settings(BaseSettings):
 
     max_history_messages: int = Field(default=20, ge=1, le=100)
 
+    @field_validator("*", mode="before")
+    @classmethod
+    def strip_whitespace(cls, value):
+        # Dashboard copy-paste often adds trailing spaces or newlines (seen on Render:
+        # database "postgres " does not exist).
+        return value.strip() if isinstance(value, str) else value
+
     @field_validator("database_url")
     @classmethod
     def normalise_postgres_driver(cls, value: str) -> str:

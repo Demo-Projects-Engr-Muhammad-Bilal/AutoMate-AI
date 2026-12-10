@@ -225,3 +225,12 @@ def test_database_diagnostics_include_sanitized_detail():
     assert "S3cretPassw0rd" not in text
     assert "detail: connection failed: server said \"***\" weird second line" in text
     assert "\n" not in text
+
+
+def test_settings_strip_pasted_whitespace():
+    s = Settings(
+        database_url="postgresql://u:p@aws-0-x.pooler.supabase.com:5432/postgres \n",
+        gemini_api_key="  key  ",
+    )
+    assert s.database_url.endswith("/postgres")
+    assert s.gemini_api_key == "key"
