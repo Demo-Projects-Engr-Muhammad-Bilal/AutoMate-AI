@@ -48,6 +48,8 @@ Backend on :8000 (`LLM_PROVIDER=mock`, local PostgreSQL), frontend on :3000.
 - Connection to the Supabase project (needs its `DATABASE_URL`).
 - Render and Vercel deployments.
 
+GitHub: pushed to the private repository `Demo-Projects-Engr-Muhammad-Bilal/AutoMate-AI` (branch `main`) on 2026-12-10; the remote head matched the local commit and no `.env` file is in the repository.
+
 ## Local machine note
 
 This PC's Windows Application Control policy blocks some unsigned compiled Python
