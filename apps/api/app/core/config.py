@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     def refuse_mock_in_production(self) -> "Settings":
         if self.app_env == "production" and self.llm_provider == "mock":
             raise ValueError("LLM_PROVIDER=mock is not allowed when APP_ENV=production")
+        if self.app_env == "production" and "*" in self.cors_origin_list:
+            raise ValueError("CORS_ORIGINS must list exact origins in production; '*' is not allowed")
         return self
 
     @property
@@ -63,7 +65,8 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        # Browsers send Origin without a trailing slash, so "https://x.vercel.app/" would never match.
+        return [origin.strip().rstrip("/") for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache
