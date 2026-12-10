@@ -1,7 +1,8 @@
 # Deployment guide (Sprint 1)
 
-Status: configuration prepared, **not yet deployed** (no Supabase, Gemini, Render or
-Vercel credentials were available).
+Status (2026-12-10):
+- Backend: **live** on Render at https://automate-ai-api.onrender.com (verified below).
+- Frontend: not yet deployed to Vercel.
 
 ## 1. Supabase (database)
 
@@ -23,6 +24,11 @@ Vercel credentials were available).
 2. Enter `DATABASE_URL`, `GEMINI_API_KEY` and `CORS_ORIGINS` (the Vercel URL).
 3. Check `https://<service>.onrender.com/health` returns `"database": "ok"` and
    `"llm_configured": true`.
+
+Pitfall seen on the first deploy: a trailing space pasted into `DATABASE_URL` made Supabase
+reject the database name (`database "postgres " does not exist`). Settings now strip
+whitespace from every variable. If `/health` returns 503, the Render log line
+`Database check failed: ...` names the cause without showing the password.
 
 Free-tier notes: the service sleeps after inactivity, so the first request can take
 30-60 seconds; the frontend waits up to 45 seconds and shows a retry button. No data is

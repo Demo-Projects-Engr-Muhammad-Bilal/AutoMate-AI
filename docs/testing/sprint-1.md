@@ -90,3 +90,23 @@ Known limitations: Gemini Flash models were under heavy load during testing, so 
 take 20-30 s when the primary model times out and the fallback answers. Note that
 `pg_stat_ssl` reports the pooler's internal connection, not the client's, so check TLS on
 the client socket.
+
+## Render deployment check (2026-12-10)
+
+Live backend: https://automate-ai-api.onrender.com
+
+| Check | Result |
+|---|---|
+| `GET /health` | 200 `{"status":"ok","environment":"production","database":"ok","llm_provider":"gemini","llm_configured":true}` |
+| `/docs` in production | 404 (hidden, as intended) |
+| Real chat (`POST /api/chat`, price question) | 200 in 7.7 s. Real Gemini reply that declined to invent a price. |
+| Persistence | `GET /api/conversations/{id}` with the same session returned `website`, roles `[user, assistant]` |
+| Privacy | the same conversation with a different session id returned 404 |
+| CORS | an unknown origin got no `Access-Control-Allow-Origin` header |
+
+First deploy failed: every `/health` returned 503 because of a trailing space in Render's
+`DATABASE_URL` (`database "postgres " does not exist`). Fixed by stripping whitespace in
+settings and logging a sanitized database error on failed health checks.
+
+Tracker task "Deploy initial frontend and backend" stays unchecked until the Vercel
+frontend is deployed and verified against this backend.
