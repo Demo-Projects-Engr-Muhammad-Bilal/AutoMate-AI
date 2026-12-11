@@ -6,16 +6,22 @@ powered by Google Gemini, and one Supabase PostgreSQL database.
 
 Progress is tracked in [`index.html`](index.html). Project rules are in [`claude.md`](claude.md).
 
-## Features (current state: Sprint 1)
+## Features (current state: Sprint 2)
 
 - Website chat with loading, error and retry states, and conversation restore on reload
-- FastAPI backend with validation, structured errors, CORS and a `/health` endpoint
-- Conversations and messages stored in PostgreSQL
-- Shared LangGraph agent with a Gemini service layer (rate-limit and outage handling)
-- Offline mock LLM for local development and tests (refused in production)
+- Shared LangGraph tool-calling agent on Gemini; every fact comes from backend tools:
+  `search_cars`, `get_car_details`, `compare_cars`, `check_availability`,
+  `create_test_drive_request`, `search_knowledge_base`, `request_human_handover`
+- Vehicle inventory with admin CRUD and a public read-only API
+- Knowledge base: PDF upload to private Supabase Storage, text extraction, chunking,
+  Gemini embeddings and pgvector similarity search (RAG)
+- Test-drive requests (saved as requests, never auto-confirmed) with admin status management
+- Human handover queue for conversations the assistant should not handle alone
+- Admin dashboard at `/admin`: Supabase Auth sign-in, backend-enforced admin allow-list,
+  overview, vehicles, test drives, conversations, documents
+- Offline mock LLM and embeddings for tests (refused in production)
 
-Coming next: vehicle inventory tools, RAG over showroom PDFs, test-drive requests,
-admin dashboard (Sprint 2); WhatsApp channel (Sprint 3).
+Coming next: WhatsApp channel (Sprint 3). Plan: [docs/architecture/sprint-2-plan.md](docs/architecture/sprint-2-plan.md).
 
 ## Stack
 
@@ -25,16 +31,16 @@ Gemini API · Supabase PostgreSQL (+ pgvector) · Vercel · Render
 ## Repository layout
 
 ```text
-apps/web/              Next.js website (chat UI)       -> Vercel
+apps/web/              Next.js website (chat UI + /admin dashboard) -> Vercel
 apps/api/              FastAPI backend + agent         -> Render
   app/api/routes/      HTTP endpoints
   app/agents/          LangGraph workflow and prompts
-  app/services/        conversation + LLM services
-  app/tools/           agent tool registry (Sprint 2)
+  app/services/        conversation, LLM, inventory, RAG, auth, storage services
+  app/tools/           agent tools (inventory, test drive, knowledge base, handover)
   app/models/          SQLAlchemy models
   tests/               pytest suite
 supabase/migrations/   SQL schema migrations
-scripts/               migration runner, Gemini model checker
+scripts/               migrations, admin grant, Gemini model check, live Sprint 2 check
 docs/                  architecture, decisions, testing, deployment
 render.yaml            Render blueprint for the backend
 ```
@@ -48,7 +54,7 @@ Prerequisites: Python 3.12+, Node 20+, Docker (for a local PostgreSQL) or a Supa
 ```bash
 docker run -d --name automate-ai-postgres -e POSTGRES_PASSWORD=localdev -e POSTGRES_DB=automate \
   -p 127.0.0.1:54329:5432 pgvector/pgvector:pg16
-docker exec -i automate-ai-postgres psql -U postgres -d automate < supabase/migrations/20261210000001_conversations.sql
+DATABASE_URL=postgresql+pg8000://postgres:localdev@127.0.0.1:54329/automate   apps/api/.venv/Scripts/python scripts/apply_migrations.py
 ```
 
 ### Backend
@@ -61,7 +67,8 @@ cp ../../.env.example .env                             # then edit the backend v
 .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Use `LLM_PROVIDER=mock` to run without a Gemini key. API docs: http://localhost:8000/docs
+Use `LLM_PROVIDER=mock` and `EMBEDDING_PROVIDER=mock` to run without a Gemini key. Admin sign-in
+needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then `scripts/grant_admin.py <email>`. API docs: http://localhost:8000/docs
 
 ### Frontend
 

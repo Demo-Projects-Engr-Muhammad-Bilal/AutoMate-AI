@@ -34,6 +34,24 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
 
     max_history_messages: int = Field(default=20, ge=1, le=100)
+    max_tool_rounds: int = Field(default=5, ge=1, le=10)
+
+    # Embeddings (RAG). "gemini" in real environments, "mock" for offline tests.
+    embedding_provider: Literal["gemini", "mock"] = "gemini"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768  # must match vector(768) in the migration
+    rag_top_k: int = Field(default=4, ge=1, le=10)
+    rag_min_similarity: float = Field(default=0.62, ge=0.0, le=1.0)
+
+    # Supabase Auth + Storage. The publishable (anon) key is public by design; the
+    # backend never needs the service-role key.
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+    storage_bucket: str = "knowledge-base"
+    max_upload_mb: int = Field(default=10, ge=1, le=50)
+
+    showroom_timezone: str = "Asia/Karachi"
+    default_currency: str = "PKR"
 
     @field_validator("*", mode="before")
     @classmethod
@@ -55,6 +73,8 @@ class Settings(BaseSettings):
     def refuse_mock_in_production(self) -> "Settings":
         if self.app_env == "production" and self.llm_provider == "mock":
             raise ValueError("LLM_PROVIDER=mock is not allowed when APP_ENV=production")
+        if self.app_env == "production" and self.embedding_provider == "mock":
+            raise ValueError("EMBEDDING_PROVIDER=mock is not allowed when APP_ENV=production")
         if self.app_env == "production" and "*" in self.cors_origin_list:
             raise ValueError("CORS_ORIGINS must list exact origins in production; '*' is not allowed")
         return self
@@ -62,6 +82,10 @@ class Settings(BaseSettings):
     @property
     def gemini_fallback_model_list(self) -> list[str]:
         return [m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()]
+
+    @property
+    def supabase_base_url(self) -> str | None:
+        return self.supabase_url.rstrip("/") if self.supabase_url else None
 
     @property
     def cors_origin_list(self) -> list[str]:

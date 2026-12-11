@@ -72,7 +72,7 @@ def test_ai_failure_keeps_user_message_and_returns_friendly_error(session_id):
     class FailingLLM:
         name = "failing"
 
-        def generate(self, system_prompt, history):
+        def generate(self, system_prompt, history, tools=None):
             raise AIRateLimitedError()
 
     app = create_app()

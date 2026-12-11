@@ -1,4 +1,4 @@
-# Deployment guide (Sprint 1)
+# Deployment guide
 
 Status (2026-12-10):
 - Backend: **live** on Render at https://automate-ai-api.onrender.com (verified below).
@@ -40,3 +40,14 @@ kept on Render's disk.
 1. Import the GitHub repo, set **Root Directory** to `apps/web` (framework: Next.js).
 2. Set `NEXT_PUBLIC_API_URL=https://<service>.onrender.com`.
 3. Deploy, then add the Vercel URL to Render's `CORS_ORIGINS`.
+
+## 5. Sprint 2 additions
+
+1. Apply the new migration: `apps/api/.venv/Scripts/python scripts/apply_migrations.py`
+   (enables pgvector, creates inventory / test-drive / knowledge-base / admin tables, the
+   private `knowledge-base` Storage bucket and its admin-only policies).
+2. Render: add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (public key). No Vercel change.
+3. Create the admin in Supabase > Authentication > Users (auto-confirm, password known only
+   to the owner), then grant dashboard access:
+   `apps/api/.venv/Scripts/python scripts/grant_admin.py <email>` (`--list`, `--revoke`).
+4. Sign in at `<vercel-url>/admin`. Add real inventory and upload PDFs there.

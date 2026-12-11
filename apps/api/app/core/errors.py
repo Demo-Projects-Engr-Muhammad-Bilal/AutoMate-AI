@@ -31,6 +31,48 @@ class NotFoundError(AppError):
     public_message = "The requested resource was not found."
 
 
+class BadRequestError(AppError):
+    status_code = 400
+    code = "bad_request"
+    public_message = "The request could not be processed."
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"
+    public_message = "This conflicts with existing data."
+
+
+class AuthenticationError(AppError):
+    status_code = 401
+    code = "unauthenticated"
+    public_message = "Please sign in."
+
+
+class PermissionDeniedError(AppError):
+    status_code = 403
+    code = "forbidden"
+    public_message = "You do not have permission to do this."
+
+
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "rate_limited"
+    public_message = "Too many attempts. Please wait a minute and try again."
+
+
+class ServiceNotConfiguredError(AppError):
+    status_code = 503
+    code = "not_configured"
+    public_message = "This feature is not configured on the server yet."
+
+
+class ExternalServiceError(AppError):
+    status_code = 502
+    code = "upstream_error"
+    public_message = "An external service did not respond correctly. Please try again."
+
+
 class AIServiceUnavailableError(AppError):
     status_code = 503
     code = "ai_unavailable"

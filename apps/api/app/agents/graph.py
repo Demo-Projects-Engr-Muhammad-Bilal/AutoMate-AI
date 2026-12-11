@@ -1,52 +1,98 @@
 """Shared LangGraph agent used by every channel.
 
-Sprint 1 graph:
+    START -> prepare -> agent --(tool calls)--> tools --> agent ... --> END
 
-    START -> prepare -> respond -> END
-
-`prepare` trims history and validates there is a user message to answer.
-`respond` calls the LLM through the service layer. Sprint 2 adds a tool-calling
-loop (respond -> tools -> respond) using the registry in app/tools.
+`prepare` trims stored history and checks there is a user message to answer.
+`agent` calls the LLM with the tool declarations. `tools` executes the requested
+tools against the database (app/tools) and feeds the results back. After
+`max_rounds` tool rounds the model must answer in text.
 """
 
+from datetime import datetime
 from typing import TypedDict
+from zoneinfo import ZoneInfo
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.prompts import SYSTEM_PROMPT
-from app.services.llm import ChatTurn, LLMClient
+from app.agents.prompts import SYSTEM_PROMPT, TOOLS_PROMPT
+from app.core.config import get_settings
+from app.services.llm import ChatTurn, LLMClient, LLMResponse, ToolResult, Turn
+from app.tools import ToolContext, run_tool, tool_specs
 
 
 class AgentState(TypedDict, total=False):
     channel: str
-    history: list[ChatTurn]
+    history: list[Turn]
+    steps: list[Turn]
+    rounds: int
     reply: str
 
 
-def build_agent(llm: LLMClient, max_history: int = 20):
+def build_system_prompt(channel: str, with_tools: bool, now: datetime | None = None) -> str:
+    settings = get_settings()
+    now = now or datetime.now(ZoneInfo(settings.showroom_timezone))
+    prompt = SYSTEM_PROMPT
+    if with_tools:
+        prompt += TOOLS_PROMPT
+    prompt += (
+        f"\nCurrent channel: {channel}."
+        f"\nToday is {now.strftime('%A %Y-%m-%d')}, local time {now.strftime('%H:%M')} ({settings.showroom_timezone})."
+    )
+    return prompt
+
+
+def build_agent(llm: LLMClient, max_history: int = 20, ctx: ToolContext | None = None, max_rounds: int = 5):
+    specs = tool_specs() if ctx is not None else None
+
     def prepare(state: AgentState) -> AgentState:
         history = state.get("history") or []
-        if not history or history[-1].role != "user":
+        if not history or not isinstance(history[-1], ChatTurn) or history[-1].role != "user":
             raise ValueError("The agent needs a user message as the last turn")
         trimmed = history[-max_history:]
         # Gemini expects the conversation to start with a user turn.
         while trimmed and trimmed[0].role != "user":
             trimmed = trimmed[1:]
-        return {"history": trimmed}
+        return {"history": trimmed, "steps": [], "rounds": 0}
 
-    def respond(state: AgentState) -> AgentState:
-        prompt = SYSTEM_PROMPT + f"\nCurrent channel: {state.get('channel', 'website')}."
-        return {"reply": llm.generate(prompt, state["history"])}
+    def agent(state: AgentState) -> AgentState:
+        steps = state.get("steps") or []
+        allow_tools = specs if specs and state.get("rounds", 0) < max_rounds else None
+        prompt = build_system_prompt(state.get("channel", "website"), with_tools=bool(specs))
+        response = llm.generate(prompt, [*state["history"], *steps], allow_tools)
+        if not allow_tools:
+            response.tool_calls = []
+        update: AgentState = {"steps": [*steps, response]}
+        if not response.tool_calls:
+            update["reply"] = response.text
+        return update
+
+    def tools(state: AgentState) -> AgentState:
+        steps = state["steps"]
+        last = steps[-1]
+        assert isinstance(last, LLMResponse)
+        results = [ToolResult(call.id, call.name, run_tool(ctx, call.name, call.args)) for call in last.tool_calls]
+        return {"steps": [*steps, *results], "rounds": state.get("rounds", 0) + 1}
+
+    def route(state: AgentState) -> str:
+        last = state["steps"][-1]
+        return "tools" if isinstance(last, LLMResponse) and last.tool_calls else END
 
     graph = StateGraph(AgentState)
     graph.add_node("prepare", prepare)
-    graph.add_node("respond", respond)
+    graph.add_node("agent", agent)
+    graph.add_node("tools", tools)
     graph.add_edge(START, "prepare")
-    graph.add_edge("prepare", "respond")
-    graph.add_edge("respond", END)
+    graph.add_edge("prepare", "agent")
+    graph.add_conditional_edges("agent", route, {"tools": "tools", END: END})
+    graph.add_edge("tools", "agent")
     return graph.compile()
 
 
-def run_agent(llm: LLMClient, channel: str, history: list[ChatTurn], max_history: int = 20) -> str:
-    result = build_agent(llm, max_history).invoke({"channel": channel, "history": history})
-    return result["reply"]
+def run_agent(
+    llm: LLMClient, channel: str, history: list[ChatTurn], max_history: int = 20,
+    ctx: ToolContext | None = None, max_rounds: int = 5,
+) -> str:
+    result = build_agent(llm, max_history, ctx, max_rounds).invoke(
+        {"channel": channel, "history": history}, {"recursion_limit": 4 + 2 * max_rounds + 2}
+    )
+    return result.get("reply") or ""

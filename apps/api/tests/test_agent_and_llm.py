@@ -4,7 +4,7 @@ from app.agents.graph import build_agent, run_agent
 from app.agents.prompts import SYSTEM_PROMPT
 from app.core.config import Settings
 from app.core.errors import AIRateLimitedError, AIServiceUnavailableError
-from app.services.llm import ChatTurn, GeminiClient
+from app.services.llm import ChatTurn, GeminiClient, LLMResponse
 
 
 class RecordingLLM:
@@ -13,9 +13,9 @@ class RecordingLLM:
     def __init__(self):
         self.calls = []
 
-    def generate(self, system_prompt, history):
+    def generate(self, system_prompt, history, tools=None):
         self.calls.append((system_prompt, list(history)))
-        return "ok"
+        return LLMResponse(text="ok")
 
 
 def test_agent_graph_runs_prepare_then_respond():
@@ -101,7 +101,7 @@ def _gemini_with(behaviour, fallback_models=None, retries=2):
 def test_gemini_maps_roles_and_returns_text():
     client = _gemini_with(lambda m, n: _FakeResponse("  Hello!  "))
     out = client.generate("sys", [ChatTurn("user", "a"), ChatTurn("assistant", "b"), ChatTurn("user", "c")])
-    assert out == "Hello!"
+    assert out.text == "Hello!"
     roles = [c.role for c in client.last_kwargs["contents"]]
     assert roles == ["user", "model", "user"]
     assert client.last_kwargs["config"].system_instruction == "sys"
@@ -114,7 +114,7 @@ def test_gemini_retries_transient_503_on_same_model():
         return _FakeResponse("ok")
 
     client = _gemini_with(flaky)
-    assert client.generate("sys", [ChatTurn("user", "hi")]) == "ok"
+    assert client.generate("sys", [ChatTurn("user", "hi")]).text == "ok"
     assert client.calls == ["primary", "primary"]
 
 
@@ -125,7 +125,7 @@ def test_gemini_falls_back_when_primary_is_overloaded():
         return _FakeResponse("from fallback")
 
     client = _gemini_with(overloaded, fallback_models=["backup"])
-    assert client.generate("sys", [ChatTurn("user", "hi")]) == "from fallback"
+    assert client.generate("sys", [ChatTurn("user", "hi")]).text == "from fallback"
     assert client.calls == ["primary", "primary", "backup"]
 
 
@@ -136,7 +136,7 @@ def test_gemini_falls_back_on_rate_limit_without_retrying_same_model():
         return _FakeResponse("ok")
 
     client = _gemini_with(limited, fallback_models=["backup"])
-    assert client.generate("sys", [ChatTurn("user", "hi")]) == "ok"
+    assert client.generate("sys", [ChatTurn("user", "hi")]).text == "ok"
     assert client.calls == ["primary", "backup"]
 
 

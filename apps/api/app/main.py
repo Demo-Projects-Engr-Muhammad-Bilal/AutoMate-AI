@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import chat, health
+from app.api.routes import admin, chat, health, vehicles
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.database.session import describe_database_url
@@ -22,19 +22,22 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Authorization"],
     )
     logging.getLogger("app").info(
-        "Starting env=%s llm=%s gemini_key_set=%s database: %s",
+        "Starting env=%s llm=%s gemini_key_set=%s supabase_auth=%s database: %s",
         settings.app_env,
         settings.llm_provider,
         bool(settings.gemini_api_key),
+        bool(settings.supabase_base_url and settings.supabase_publishable_key),
         describe_database_url(settings.database_url),
     )
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(chat.router)
+    app.include_router(vehicles.router)
+    app.include_router(admin.router)
     return app
 
 

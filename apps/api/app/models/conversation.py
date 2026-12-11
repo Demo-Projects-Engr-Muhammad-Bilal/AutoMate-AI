@@ -11,6 +11,7 @@ from app.database.session import Base
 
 CHANNELS = ("website", "whatsapp")
 ROLES = ("user", "assistant")
+CONVERSATION_STATUSES = ("active", "handover", "closed")
 
 
 def _now() -> datetime:
@@ -24,7 +25,9 @@ class Conversation(Base):
     channel: Mapped[str] = mapped_column(String(20), default="website")
     # Website: anonymous browser session id. WhatsApp (Sprint 3): the customer's wa_id.
     customer_ref: Mapped[str | None] = mapped_column(String(120), index=True)
-    status: Mapped[str] = mapped_column(String(20), default="active")
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | handover | closed
+    handover_reason: Mapped[str | None] = mapped_column(Text)
+    handover_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now, server_default=func.now()

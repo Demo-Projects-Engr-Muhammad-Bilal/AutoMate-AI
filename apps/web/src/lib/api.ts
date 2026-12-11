@@ -25,6 +25,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly conversationId?: string,
+    readonly details?: { field: string; message: string }[],
   ) {
     super(message);
     this.name = "ApiError";
@@ -40,14 +41,15 @@ const NETWORK_MESSAGE =
 // about a minute, so allow 90 s before giving up.
 const REQUEST_TIMEOUT_MS = 90_000;
 
-async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      // FormData bodies (file uploads) must let the browser set the multipart boundary.
+      headers: init?.body instanceof FormData ? init?.headers : { "Content-Type": "application/json", ...init?.headers },
       signal: controller.signal,
     });
   } catch {
@@ -56,6 +58,7 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_
     clearTimeout(timer);
   }
 
+  if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const err = body?.error;
@@ -64,6 +67,7 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_
       res.status,
       err?.code ?? "unknown_error",
       err?.conversation_id,
+      err?.details,
     );
   }
   return body as T;

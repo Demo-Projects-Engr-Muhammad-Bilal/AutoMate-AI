@@ -16,7 +16,7 @@ export default function Home() {
           <p className="text-lg font-semibold tracking-tight">
             AutoMate<span className="text-amber-500">.</span>
           </p>
-          <p className="text-xs text-stone-500">Car showroom assistant</p>
+          <a href="/admin" className="text-xs text-stone-500 hover:text-stone-800">Staff sign-in</a>
         </div>
       </header>
 

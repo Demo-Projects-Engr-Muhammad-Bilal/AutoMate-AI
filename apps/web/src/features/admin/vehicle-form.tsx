@@ -1,0 +1,127 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input, Label, Select } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { Vehicle, VehicleInput } from "@/lib/admin-api";
+
+const TRANSMISSIONS = ["automatic", "manual", "cvt", "dct", "other"];
+const FUELS = ["petrol", "diesel", "hybrid", "plug_in_hybrid", "electric", "cng", "lpg", "other"];
+const CONDITIONS = ["new", "used", "certified_pre_owned"];
+const AVAILABILITY = ["available", "reserved", "sold"];
+
+/** "Engine: 1.6L" lines -> {Engine: "1.6L"}. Numbers stay numbers. */
+export function parseSpecifications(text: string): Record<string, string | number> {
+  const specs: Record<string, string | number> = {};
+  for (const line of text.split("\n")) {
+    const at = line.indexOf(":");
+    if (at <= 0) continue;
+    const key = line.slice(0, at).trim();
+    const value = line.slice(at + 1).trim();
+    if (!key || !value) continue;
+    specs[key] = /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value;
+  }
+  return specs;
+}
+
+export function formatSpecifications(specs: Record<string, unknown>): string {
+  return Object.entries(specs)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("\n");
+}
+
+const pretty = (v: string) => v.replace(/_/g, " ");
+
+export function VehicleForm({
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: Vehicle;
+  onSubmit: (data: VehicleInput) => Promise<boolean>;
+  onCancel: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [specs, setSpecs] = useState(formatSpecifications(initial?.specifications ?? {}));
+  const [images, setImages] = useState((initial?.images ?? []).join("\n"));
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const optional = (name: string) => text(name) || null;
+    const data: VehicleInput = {
+      make: text("make"),
+      model: text("model"),
+      variant: optional("variant"),
+      model_year: Number(text("model_year")),
+      price: text("price"),
+      currency: text("currency").toUpperCase(),
+      transmission: text("transmission"),
+      fuel_type: text("fuel_type"),
+      body_type: optional("body_type"),
+      mileage_km: Number(text("mileage_km") || 0),
+      condition: text("condition"),
+      color: optional("color"),
+      description: optional("description"),
+      specifications: parseSpecifications(specs),
+      availability: text("availability") as VehicleInput["availability"],
+      images: images.split("\n").map((s) => s.trim()).filter(Boolean),
+    };
+    setBusy(true);
+    const ok = await onSubmit(data);
+    setBusy(false);
+    if (ok) onCancel();
+  }
+
+  const v = initial;
+  return (
+    <form onSubmit={submit} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-stone-200 sm:grid-cols-2 lg:grid-cols-4">
+      <h2 className="text-base font-semibold sm:col-span-2 lg:col-span-4">{v ? `Edit ${v.make} ${v.model}` : "Add a vehicle"}</h2>
+      <Label>Make *<Input name="make" required maxLength={60} defaultValue={v?.make} /></Label>
+      <Label>Model *<Input name="model" required maxLength={60} defaultValue={v?.model} /></Label>
+      <Label>Variant<Input name="variant" maxLength={80} defaultValue={v?.variant ?? ""} /></Label>
+      <Label>Model year *<Input name="model_year" type="number" required min={1950} max={2100} defaultValue={v?.model_year} /></Label>
+      <Label>Price *<Input name="price" type="number" required min={0} step="0.01" defaultValue={v ? Number(v.price) : undefined} /></Label>
+      <Label>Currency *<Input name="currency" required pattern="[A-Za-z]{3}" maxLength={3} defaultValue={v?.currency ?? "PKR"} /></Label>
+      <Label>Transmission *
+        <Select name="transmission" required defaultValue={v?.transmission ?? "automatic"}>
+          {TRANSMISSIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+        </Select>
+      </Label>
+      <Label>Fuel *
+        <Select name="fuel_type" required defaultValue={v?.fuel_type ?? "petrol"}>
+          {FUELS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+        </Select>
+      </Label>
+      <Label>Condition *
+        <Select name="condition" required defaultValue={v?.condition ?? "used"}>
+          {CONDITIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+        </Select>
+      </Label>
+      <Label>Availability *
+        <Select name="availability" required defaultValue={v?.availability ?? "available"}>
+          {AVAILABILITY.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+        </Select>
+      </Label>
+      <Label>Mileage (km)<Input name="mileage_km" type="number" min={0} defaultValue={v?.mileage_km ?? 0} /></Label>
+      <Label>Body type<Input name="body_type" maxLength={30} placeholder="SUV, Sedan…" defaultValue={v?.body_type ?? ""} /></Label>
+      <Label>Colour<Input name="color" maxLength={40} defaultValue={v?.color ?? ""} /></Label>
+      <Label className="sm:col-span-2 lg:col-span-3">Description
+        <Textarea name="description" maxLength={5000} rows={3} defaultValue={v?.description ?? ""} />
+      </Label>
+      <Label className="sm:col-span-2">Specifications (one &quot;Name: value&quot; per line)
+        <Textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={4} placeholder={"Engine: 1.6L\nSeats: 5"} />
+      </Label>
+      <Label className="sm:col-span-2">Image URLs (one per line, https)
+        <Textarea value={images} onChange={(e) => setImages(e.target.value)} rows={4} />
+      </Label>
+      <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+        <Button type="submit" disabled={busy}>{busy ? "Saving…" : v ? "Save changes" : "Add vehicle"}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+      </div>
+    </form>
+  );
+}

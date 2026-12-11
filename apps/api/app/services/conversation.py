@@ -13,9 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.agents.graph import run_agent
 from app.core.config import get_settings
-from app.core.errors import AppError, NotFoundError
+from app.core.errors import AIServiceUnavailableError, AppError, NotFoundError
 from app.models.conversation import Conversation, Message
 from app.services.llm import ChatTurn, LLMClient
+from app.tools import ToolContext
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,17 @@ def get_or_create_conversation(
     return conversation
 
 
+def _model_view(message: Message) -> ChatTurn:
+    """Stored text, plus the vehicle ids an earlier reply talked about, so follow-ups such as
+    "book the second one" can use the right vehicle_id without another search."""
+    content = message.content
+    refs = (message.meta or {}).get("vehicle_refs") if message.role == "assistant" else None
+    if refs:
+        listed = "; ".join(f"{name} = {vid}" for vid, name in list(refs.items())[:10])
+        content += f"\n\n[reference: vehicle ids mentioned above: {listed}]"
+    return ChatTurn(role=message.role, content=content)  # type: ignore[arg-type]
+
+
 def load_history(db: Session, conversation_id: uuid.UUID, limit: int) -> list[ChatTurn]:
     rows = db.scalars(
         select(Message)
@@ -42,7 +54,7 @@ def load_history(db: Session, conversation_id: uuid.UUID, limit: int) -> list[Ch
         .order_by(Message.created_at.desc())
         .limit(limit)
     ).all()
-    return [ChatTurn(role=m.role, content=m.content) for m in reversed(rows)]  # type: ignore[arg-type]
+    return [_model_view(m) for m in reversed(rows)]
 
 
 def handle_customer_message(
@@ -65,14 +77,27 @@ def handle_customer_message(
     db.commit()
 
     history = load_history(db, conversation.id, settings.max_history_messages)
+    ctx = ToolContext(db=db, channel=channel, conversation_id=conversation.id)
     try:
-        reply_text = run_agent(llm, channel, history, settings.max_history_messages)
+        reply_text = run_agent(
+            llm, channel, history, settings.max_history_messages, ctx=ctx, max_rounds=settings.max_tool_rounds
+        )
+        # The model must never echo the internal reference notes added in _model_view.
+        reply_text = "\n".join(line for line in reply_text.splitlines() if not line.strip().startswith("[reference:")).strip()
+        if not reply_text:
+            raise AIServiceUnavailableError()
     except AppError as exc:
         # Let the caller keep using this conversation when it retries.
         exc.conversation_id = conversation.id
         raise
 
-    reply = Message(conversation_id=conversation.id, role="assistant", content=reply_text, meta={"provider": llm.name})
+    conversation = db.get(Conversation, conversation.id)  # tools may have changed it (handover)
+    meta: dict = {"provider": llm.name}
+    if ctx.actions:
+        meta["tools"] = ctx.actions
+    if ctx.vehicle_refs:
+        meta["vehicle_refs"] = ctx.vehicle_refs
+    reply = Message(conversation_id=conversation.id, role="assistant", content=reply_text, meta=meta)
     db.add(reply)
     conversation.updated_at = datetime.now(timezone.utc)
     db.commit()
