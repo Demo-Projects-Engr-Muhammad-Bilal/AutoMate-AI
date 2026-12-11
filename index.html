@@ -1,755 +1,233 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171717">
 <title>AutoMate AI | Project Tracker</title>
-
 <style>
-:root {
-    --bg: #0b1020;
-    --panel: #131c30;
-    --panel2: #19253c;
-    --text: #edf2ff;
-    --muted: #96a5c0;
-    --accent: #62a5ff;
-    --green: #35c995;
-    --yellow: #f5bd4f;
-    --red: #ff6b7a;
-    --border: #293750;
+:root{
+  color-scheme:dark;
+  --bg:#0b0d12;--panel:#141820;--panel2:#1b222c;--text:#edf0f4;
+  --muted:#9aa4b2;--accent:#d98a55;--green:#48c99a;--yellow:#e8b65b;
+  --red:#e87979;--border:#2a323e;--track:#29313b;
 }
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: Arial, sans-serif;
-    line-height: 1.6;
-}
-
-.container {
-    max-width: 1150px;
-    margin: auto;
-    padding: 30px 20px;
-}
-
-header {
-    padding: 35px;
-    background: linear-gradient(135deg, #172d50, #17213b);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    margin-bottom: 25px;
-}
-
-.eyebrow {
-    color: var(--accent);
-    font-size: 12px;
-    letter-spacing: 2px;
-    font-weight: bold;
-    text-transform: uppercase;
-}
-
-h1 {
-    font-size: 34px;
-    margin: 10px 0;
-}
-
-.subtitle {
-    color: var(--muted);
-    max-width: 700px;
-}
-
-.tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 18px;
-}
-
-.tag {
-    background: #263c5d;
-    color: #c8ddff;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 15px;
-    margin: 22px 0;
-}
-
-.stat, .panel, .sprint {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-}
-
-.stat small {
-    color: var(--muted);
-}
-
-.stat h2 {
-    font-size: 27px;
-    margin-top: 5px;
-}
-
-.section-title {
-    margin: 30px 0 15px;
-    font-size: 21px;
-}
-
-.progress-track {
-    height: 10px;
-    background: #26334b;
-    border-radius: 20px;
-    overflow: hidden;
-    margin-top: 12px;
-}
-
-.progress-fill {
-    height: 100%;
-    width: 0%;
-    background: var(--green);
-    transition: width .3s;
-}
-
-.sprint {
-    margin-bottom: 18px;
-}
-
-.sprint-header {
-    display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.sprint h3 {
-    font-size: 19px;
-}
-
-.sprint p {
-    color: var(--muted);
-    margin: 7px 0 14px;
-}
-
-.status {
-    font-size: 11px;
-    padding: 5px 10px;
-    border-radius: 20px;
-    background: #293750;
-    color: var(--muted);
-    white-space: nowrap;
-}
-
-.status.active {
-    background: #173d35;
-    color: var(--green);
-}
-
-.status.done {
-    background: #173d35;
-    color: var(--green);
-}
-
-.goal {
-    background: var(--panel2);
-    padding: 12px;
-    border-radius: 9px;
-    margin: 12px 0;
-    border-left: 3px solid var(--accent);
-}
-
-.goal strong {
-    color: var(--accent);
-    font-size: 12px;
-    text-transform: uppercase;
-}
-
-.task-list {
-    margin-top: 15px;
-}
-
-.task {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    padding: 10px 5px;
-    border-bottom: 1px solid var(--border);
-}
-
-.task:last-child {
-    border-bottom: none;
-}
-
-.task input {
-    margin-top: 5px;
-    accent-color: var(--green);
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-.task label {
-    cursor: pointer;
-    flex: 1;
-}
-
-.task input:checked + label {
-    color: var(--muted);
-    text-decoration: line-through;
-}
-
-.task small {
-    display: block;
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-button {
-    background: var(--accent);
-    color: #071426;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 16px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-button.secondary {
-    background: #263750;
-    color: var(--text);
-}
-
-button.danger {
-    background: #572936;
-    color: #ffdce1;
-}
-
-.panel {
-    margin-top: 22px;
-}
-
-.panel p, .panel li {
-    color: var(--muted);
-}
-
-.panel ul {
-    padding-left: 20px;
-    margin-top: 10px;
-}
-
-footer {
-    color: var(--muted);
-    text-align: center;
-    font-size: 12px;
-    padding: 30px 0 10px;
-}
-
-@media(max-width: 700px) {
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    h1 {
-        font-size: 26px;
-    }
-
-    header {
-        padding: 23px;
-    }
-}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
+font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.container{max-width:1180px;margin:auto;padding:30px 22px 48px}
+header{padding:34px;background:linear-gradient(135deg,#292019,#171a20 72%);
+border:1px solid #493528;border-radius:18px;margin-bottom:22px}
+.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#e4a77d;font-weight:750}
+h1{font-size:clamp(29px,5vw,42px);line-height:1.15;margin:9px 0}
+.subtitle{max-width:780px;color:#c1c5cc;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+.tag{border:1px solid #594536;background:#30251e;color:#f0c6a6;padding:5px 10px;border-radius:99px;font-size:11px}
+.section-title{font-size:20px;margin:29px 0 13px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0}
+.stat,.panel,.sprint{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
+.stat small{color:var(--muted)}.stat h2{font-size:27px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.progress-track{height:9px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:12px}
+.progress-fill{height:100%;width:0;background:var(--green);transition:width .25s}
+.panel{margin:16px 0}.panel p,.panel li{color:var(--muted)}
+.sprint{margin:15px 0;padding:20px}
+.sprint-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sprint h3{font-size:18px;margin:0}.sprint>p{color:var(--muted);margin:7px 0 14px}
+.status{font-size:11px;padding:4px 10px;border-radius:99px;background:#29313b;color:#bac2ce;white-space:nowrap}
+.status.active{background:#3a2f1c;color:#f1c66d}.status.done{background:#17392f;color:#66d8aa}
+.status.pending{background:#332b35;color:#d7b0d8}
+.goal{background:var(--panel2);padding:12px 14px;border-radius:10px;border-left:3px solid var(--accent);margin:13px 0}
+.goal strong{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#e4a77d}
+.goal p{margin:4px 0 0;color:#d0d5dc}
+.task-list{margin-top:8px}.task{display:flex;align-items:flex-start;gap:11px;padding:10px 4px;border-bottom:1px solid var(--border)}
+.task:last-child{border:0}.task input{margin-top:5px;accent-color:var(--green);width:16px;height:16px;flex-shrink:0}
+.task label{cursor:pointer;flex:1}.task small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.task input:checked+label{color:#9ca6b3;text-decoration:line-through}
+.task input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sprint-progress-text{font-size:12px;color:var(--muted);margin:7px 0 0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}
+button{background:var(--accent);color:#17110d;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}
+button.secondary{background:#29313b;color:var(--text)}button.danger{background:#4a2529;color:#ffd9dc}
+ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);font-size:11px;padding-top:24px}
+.note{font-size:12px;color:var(--muted)}
+@media(max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.container{padding:18px 13px 35px}header{padding:23px}.sprint{padding:16px}}
+@media print{body{background:white;color:#171717}.container{max-width:none;padding:0}.sprint,.panel,.stat,header{break-inside:avoid;background:white;color:#171717;border:1px solid #bbb}
+.subtitle,.panel p,.panel li,.sprint>p,.task small,.stat small,.sprint-progress-text{color:#555}
+.actions{display:none}.tag{color:#333;background:#eee;border-color:#ccc}.goal{background:#f4f4f4}.task{border-color:#ddd}}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <header>
-    <div class="eyebrow">Semester Project · Project Tracker</div>
-    <h1>AutoMate AI</h1>
-    <p class="subtitle">
-        AI Car Showroom Agent — A unified AI assistant for website chat
-        and WhatsApp, powered by one shared backend.
-    </p>
-
-    <div class="tags">
-        <span class="tag">Agile Methodology</span>
-        <span class="tag">AI-SDLC</span>
-        <span class="tag">3 Goal-Based Sprints</span>
-        <span class="tag">Render Deployment</span>
-    </div>
+  <div class="eyebrow">Project workspace · Progress tracker</div>
+  <h1>AutoMate AI</h1>
+  <p class="subtitle">AI Car Showroom Assistant — a shared AI agent for website chat and WhatsApp, backed by one backend, database and showroom knowledge base.</p>
+  <div class="tags">
+    <span class="tag">Agile + AI-SDLC</span><span class="tag">4 Goal-Based Sprints</span>
+    <span class="tag">Next.js · FastAPI · LangGraph</span><span class="tag">Vercel · Render · Supabase</span>
+  </div>
 </header>
 
-<h2 class="section-title">Project Overview</h2>
-
+<h2 class="section-title">Project overview</h2>
 <div class="stats">
-    <div class="stat">
-        <small>Overall Progress</small>
-        <h2 id="overallProgress">0%</h2>
-    </div>
-    <div class="stat">
-        <small>Total Sprints</small>
-        <h2>03</h2>
-    </div>
-    <div class="stat">
-        <small>Completed Tasks</small>
-        <h2 id="completedTasks">0 / 0</h2>
-    </div>
-    <div class="stat">
-        <small>Completed Sprints</small>
-        <h2 id="completedSprints">0 / 3</h2>
-    </div>
+  <div class="stat"><small>Overall progress</small><h2 id="overallProgress">—</h2></div>
+  <div class="stat"><small>Total sprints</small><h2>04</h2></div>
+  <div class="stat"><small>Completed tasks</small><h2 id="completedTasks">—</h2></div>
+  <div class="stat"><small>Completed sprints</small><h2 id="completedSprints">—</h2></div>
 </div>
-
 <div class="panel">
-    <strong>Overall Project Progress</strong>
-    <div class="progress-track">
-        <div class="progress-fill" id="overallBar"></div>
-    </div>
-    <p id="progressMessage" style="margin-top:10px">
-        Project not started yet.
-    </p>
+  <strong>Overall project progress</strong>
+  <div class="progress-track"><div class="progress-fill" id="overallBar"></div></div>
+  <p id="progressMessage" class="note" style="margin:9px 0 0">Calculating progress…</p>
+  <p class="note" style="margin:4px 0 0">Progress is calculated from checked tasks. Sprint closure still requires its goal and acceptance criteria to pass.</p>
 </div>
 
-<h2 class="section-title">Development Roadmap</h2>
+<h2 class="section-title">Development roadmap</h2>
 
-<!-- SPRINT 1 -->
 <section class="sprint" data-sprint="1">
-    <div class="sprint-header">
-        <h3>Sprint 1 — Foundation & Core AI Agent</h3>
-        <span class="status">Not Started</span>
-    </div>
-
-    <p>Establish the technical foundation and build a working website-based AI assistant.</p>
-
-    <div class="goal">
-        <strong>Single Sprint Goal</strong>
-        <p>Deliver a working website chat assistant connected to the backend, database and Gemini AI.</p>
-    </div>
-
-    <strong>Tasks & Deliverables</strong>
-    <div class="task-list">
-        <div class="task">
-            <input type="checkbox" id="s1t1" checked>
-            <label for="s1t1">Finalize requirements and system architecture
-                <small>Requirements, user stories and architecture design.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t2" checked>
-            <label for="s1t2">Initialize GitHub repository and project structure
-                <small>Frontend and backend repositories/folders.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t3" checked>
-            <label for="s1t3">Create Next.js frontend
-                <small>Website layout and responsive chat interface.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t4" checked>
-            <label for="s1t4">Initialize FastAPI backend
-                <small>REST APIs, validation and configuration.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t5" checked>
-            <label for="s1t5">Configure Supabase PostgreSQL
-                <small>Initial database schema and connection.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t6" checked>
-            <label for="s1t6">Integrate Gemini API
-                <small>AI model connection and basic response generation.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t7" checked>
-            <label for="s1t7">Implement basic LangGraph agent workflow
-                <small>Message processing and basic agent routing.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t8" checked>
-            <label for="s1t8">Connect website chat with FastAPI
-                <small>End-to-end customer message and AI response.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s1t9" checked>
-            <label for="s1t9">Deploy initial frontend and backend
-                <small>Vercel frontend and Render backend.</small>
-            </label>
-        </div>
-    </div>
-
-    <div class="progress-track">
-        <div class="progress-fill sprint-progress"></div>
-    </div>
-    <p class="sprint-progress-text">0% completed</p>
+ <div class="sprint-header"><h3>Sprint 1 — Foundation & Core AI Agent</h3><span class="status">Completed</span></div>
+ <p>Establish the technical foundation and deliver a working website-based AI assistant.</p>
+ <div class="goal"><strong>Single sprint goal</strong><p>Deliver a working website chat assistant connected to the backend, database and Gemini AI.</p></div>
+ <strong>Tasks & deliverables</strong><div class="task-list">
+  <div class="task"><input type="checkbox" id="s1t1" checked><label for="s1t1">Finalize requirements and system architecture<small>Requirements, user stories and architecture design.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t2" checked><label for="s1t2">Initialize GitHub repository and project structure<small>Frontend and backend project structure.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t3" checked><label for="s1t3">Create Next.js frontend<small>Responsive website and chat interface.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t4" checked><label for="s1t4">Initialize FastAPI backend<small>REST APIs, validation and configuration.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t5" checked><label for="s1t5">Configure Supabase PostgreSQL<small>Initial schema and database connection.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t6" checked><label for="s1t6">Integrate Gemini API<small>Model connection and response generation.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t7" checked><label for="s1t7">Implement basic LangGraph agent workflow<small>Message processing and agent routing.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t8" checked><label for="s1t8">Connect website chat with FastAPI<small>End-to-end customer message and AI response.</small></label></div>
+  <div class="task"><input type="checkbox" id="s1t9" checked><label for="s1t9">Deploy initial frontend and backend<small>Vercel frontend and Render backend.</small></label></div>
+ </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
 </section>
 
-<!-- SPRINT 2 -->
 <section class="sprint" data-sprint="2">
-    <div class="sprint-header">
-        <h3>Sprint 2 — Showroom Intelligence</h3>
-        <span class="status">Not Started</span>
-    </div>
-
-    <p>Make the agent showroom-aware and implement the core business features and administration.</p>
-
-    <div class="goal">
-        <strong>Single Sprint Goal</strong>
-        <p>Deliver an AI showroom assistant that can answer from real inventory and showroom documents, manage test-drive requests and support admin operations.</p>
-    </div>
-
-    <strong>Tasks & Deliverables</strong>
-    <div class="task-list">
-        <div class="task">
-            <input type="checkbox" id="s2t1" checked>
-            <label for="s2t1">Design and implement vehicle database
-                <small>Vehicle records, variants, prices and availability.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t2" checked>
-            <label for="s2t2">Build vehicle inventory management APIs
-                <small>Create, update, deactivate and retrieve vehicles.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t3" checked>
-            <label for="s2t3">Implement AI vehicle search and filtering
-                <small>Make, model, budget, year and transmission.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t4" checked>
-            <label for="s2t4">Implement vehicle details and comparison
-                <small>Ground responses in database information.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t5" checked>
-            <label for="s2t5">Implement PDF upload and document processing
-                <small>Supabase Storage and text extraction.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t6" checked>
-            <label for="s2t6">Implement RAG with Gemini embeddings and pgvector
-                <small>Document chunking, embeddings and retrieval.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t7" checked>
-            <label for="s2t7">Implement test-drive request workflow
-                <small>Collect customer details and save requests.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t8" checked>
-            <label for="s2t8">Build admin authentication and dashboard
-                <small>Secure admin access and overview.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t9" checked>
-            <label for="s2t9">Build vehicle and test-drive management screens
-                <small>Manage inventory, requests and statuses.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t10" checked>
-            <label for="s2t10">Implement conversation history and human handover
-                <small>Review customer conversations and escalate queries.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s2t11" checked>
-            <label for="s2t11">Validate AI answers against real showroom data
-                <small>Prevent fabricated prices and availability.</small>
-            </label>
-        </div>
-    </div>
-
-    <div class="progress-track">
-        <div class="progress-fill sprint-progress"></div>
-    </div>
-    <p class="sprint-progress-text">0% completed</p>
+ <div class="sprint-header"><h3>Sprint 2 — Showroom Intelligence & Admin Foundation</h3><span class="status">Completed</span></div>
+ <p>Make the agent showroom-aware and implement core business features and administration.</p>
+ <div class="goal"><strong>Single sprint goal</strong><p>Deliver an AI showroom assistant using inventory and showroom knowledge-base records, with test-drive requests and admin operations.</p></div>
+ <strong>Tasks & deliverables</strong><div class="task-list">
+  <div class="task"><input type="checkbox" id="s2t1" checked><label for="s2t1">Design and implement vehicle database<small>Vehicle records, variants, prices and availability fields; current records are demo data.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t2" checked><label for="s2t2">Build vehicle inventory management APIs<small>Create, update, deactivate and retrieve vehicle records.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t3" checked><label for="s2t3">Implement AI vehicle search and filtering<small>Make, model, budget, year and transmission.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t4" checked><label for="s2t4">Implement vehicle details and comparison<small>Ground responses in inventory records.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t5" checked><label for="s2t5">Implement PDF upload and document processing<small>Supabase Storage and text extraction; sample guide used.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t6" checked><label for="s2t6">Implement RAG with Gemini embeddings and pgvector<small>Chunking, embeddings and retrieval.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t7" checked><label for="s2t7">Implement test-drive request workflow<small>Collect customer details and save requests.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t8" checked><label for="s2t8">Build admin authentication and dashboard foundation<small>Existing admin access and dashboard; Sprint 4 will audit and strengthen auth.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t9" checked><label for="s2t9">Build vehicle and test-drive management screens<small>Manage inventory and test-drive requests.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t10" checked><label for="s2t10">Implement conversation history and handover foundation<small>Conversation history and initial escalation capability.</small></label></div>
+  <div class="task"><input type="checkbox" id="s2t11" checked><label for="s2t11">Validate AI answers against inventory and knowledge-base records<small>Test grounded responses; demo inventory is not verified live showroom stock.</small></label></div>
+ </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
 </section>
 
-<!-- SPRINT 3 -->
 <section class="sprint" data-sprint="3">
-    <div class="sprint-header">
-        <h3>Sprint 3 — WhatsApp & Finalization</h3>
-        <span class="status">Not Started</span>
-    </div>
-
-    <p>Extend the same agent to WhatsApp, validate both channels and prepare the complete system for demonstration.</p>
-
-    <div class="goal">
-        <strong>Single Sprint Goal</strong>
-        <p>Deliver a tested website and WhatsApp AI showroom agent using the same backend, database and AI workflow.</p>
-    </div>
-
-    <strong>Tasks & Deliverables</strong>
-    <div class="task-list">
-        <div class="task">
-            <input type="checkbox" id="s3t1">
-            <label for="s3t1">Configure Meta WhatsApp Business Cloud API
-                <small>Developer app, test number and API credentials.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t2">
-            <label for="s3t2">Implement WhatsApp webhook verification
-                <small>Receive and validate incoming messages.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t3">
-            <label for="s3t3">Connect WhatsApp to the shared agent workflow
-                <small>Reuse LangGraph, tools and database.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t4">
-            <label for="s3t4">Implement WhatsApp outgoing responses
-                <small>Send AI-generated replies through Meta API.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t5">
-            <label for="s3t5">Unify conversation records across channels
-                <small>Store website and WhatsApp conversations.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t6">
-            <label for="s3t6">Perform end-to-end integration testing
-                <small>Test inventory, RAG, booking and both channels.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t7">
-            <label for="s3t7">Perform security and error-handling checks
-                <small>Secrets, authentication, validation and webhook retries.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t8">
-            <label for="s3t8">Optimize deployment and configuration
-                <small>Render, Vercel and Supabase production settings.</small>
-            </label>
-        </div>
-        <div class="task">
-            <input type="checkbox" id="s3t9">
-            <label for="s3t9">Prepare documentation and final demonstration
-                <small>Setup guide, architecture, test evidence and demo.</small>
-            </label>
-        </div>
-    </div>
-
-    <div class="progress-track">
-        <div class="progress-fill sprint-progress"></div>
-    </div>
-    <p class="sprint-progress-text">0% completed</p>
+ <div class="sprint-header"><h3>Sprint 3 — WhatsApp Integration</h3><span class="status active">Implementation done · Closure pending</span></div>
+ <p>Extend the shared agent to WhatsApp and complete integration, reliability and acceptance verification.</p>
+ <div class="goal"><strong>Single sprint goal</strong><p>Deliver a reliable WhatsApp channel using the same agent, database and conversation workflow as website chat.</p></div>
+ <strong>Tasks & deliverables</strong><div class="task-list">
+  <div class="task"><input type="checkbox" id="s3t1" checked><label for="s3t1">Configure Meta WhatsApp Business Cloud API<small>Developer app, test number and credentials configured.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t2" checked><label for="s3t2">Implement webhook verification and message reception<small>Webhook subscription and inbound delivery verified in live logs.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t3" checked><label for="s3t3">Connect WhatsApp to the shared LangGraph agent<small>Reuse existing agent workflow and business tools.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t4" checked><label for="s3t4">Implement WhatsApp outgoing responses<small>Graph API sends succeeded; user and friend have tested replies.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t5"><label for="s3t5">Verify cross-channel conversation persistence and admin visibility<small>Confirm WhatsApp threads and messages appear correctly in the admin interface.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t6"><label for="s3t6">Complete end-to-end acceptance testing<small>Verify inventory, RAG, vehicle photos, test-drive booking and human handover over WhatsApp.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t7"><label for="s3t7">Complete security, retry and idempotency review<small>Validate webhook signatures, duplicate handling, failed sends and error paths.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t8"><label for="s3t8">Complete production setup and deployment checks<small>Review Meta production requirements, credentials, Render and Vercel configuration.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t9"><label for="s3t9">Finalize Sprint 3 documentation and acceptance evidence<small>Document tested behavior, limitations, setup and demo procedure.</small></label></div>
+ </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
 </section>
 
-<h2 class="section-title">Development Methodology</h2>
+<section class="sprint" data-sprint="4">
+ <div class="sprint-header"><h3>Sprint 4 — Unified Admin Experience & Engineering Quality</h3><span class="status">Not Started</span></div>
+ <p>Build a polished, accessible admin experience and strengthen the application architecture without breaking existing capabilities.</p>
+ <div class="goal"><strong>Single sprint goal</strong><p>Deliver a secure, maintainable, responsive AutoMate AI experience where staff can manage website and WhatsApp conversations from one admin dashboard.</p></div>
+ <strong>Tasks & deliverables</strong><div class="task-list">
+  <div class="task"><input type="checkbox" id="s4t1"><label for="s4t1">Audit current frontend, backend and application architecture<small>Map routes, components, APIs, data flows, auth and existing behavior before changing code.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t2"><label for="s4t2">Install Shadcn Claude theme using the supplied Tweakcn command<small>pnpm dlx shadcn@latest add https://tweakcn.com/r/themes/claude.json</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t3"><label for="s4t3">Establish theme tokens and dark/light mode<small>Use the supplied OKLCH CSS variables; verify contrast and persistence across the app.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t4"><label for="s4t4">Redesign the admin shell and navigation with Shadcn UI<small>Consistent sidebar, page hierarchy, responsive layouts and reusable components.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t5"><label for="s4t5">Redesign dashboard, inventory, test-drive and knowledge-base screens<small>Improve information hierarchy, tables, forms, filters and empty/loading/error states.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t6"><label for="s4t6">Build unified conversations inbox for website and WhatsApp<small>Channel indicators, search/filter, conversation list, message timeline and customer context.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t7"><label for="s4t7">Implement dashboard-based human replies for both channels<small>Admin replies from one UI; backend routes the message to the originating channel.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t8"><label for="s4t8">Implement human handover lifecycle and agent controls<small>Claim/assign, AI pause during human handling, resolve and explicitly resume AI.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t9"><label for="s4t9">Audit and strengthen authentication and authorization<small>Protected routes/APIs, secure sessions, role/permission checks and safe admin account flows.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t10"><label for="s4t10">Refactor frontend and backend code incrementally<small>Separate UI, API clients, hooks, services and domain logic; remove duplication without behavior regressions.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t11"><label for="s4t11">Introduce React Context API for suitable shared state<small>Evaluate and implement contexts such as auth/theme; avoid putting all local state into global context.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t12"><label for="s4t12">Apply HCI, usability and accessibility principles<small>Learnability, consistency, readability, feedback, error prevention, keyboard access and responsive usability.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t13"><label for="s4t13">Run regression, integration, security and responsive UI tests<small>Protect existing chat, agent tools, RAG, inventory, bookings, WhatsApp and admin workflows.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t14"><label for="s4t14">Deploy, document and verify Sprint 4 acceptance criteria<small>Production build, deployment smoke tests, architecture notes and updated project tracker.</small></label></div>
+ </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
+</section>
 
+<h2 class="section-title">Development methodology</h2>
 <div class="panel">
-    <h3>Agile + AI-SDLC</h3>
-    <p style="margin-top:8px">
-        We will use Agile principles for iterative development, feedback,
-        prioritization and continuous improvement. AI-SDLC will guide
-        the AI-assisted software development lifecycle.
-    </p>
-    <ul>
-        <li>Define requirements and acceptance criteria.</li>
-        <li>Use AI for planning, code generation and test creation.</li>
-        <li>Review and validate all AI-generated code.</li>
-        <li>Build, test and integrate continuously.</li>
-        <li>Close a sprint when its goal and acceptance criteria are met.</li>
-        <li>Do not use fixed traditional sprint durations.</li>
-    </ul>
+ <h3>Agile + AI-SDLC</h3>
+ <p>Use Agile principles for iterative development, feedback, prioritization and continuous improvement. AI-SDLC guides AI-assisted planning, implementation, verification and delivery. Sprint duration is goal-based, not fixed by traditional timeframes.</p>
+ <ul><li>Define requirements, scope and acceptance criteria before implementation.</li><li>AI may plan, generate code and tests; all changes must be reviewed and verified.</li><li>Inspect the existing system before refactoring or replacing working functionality.</li><li>Run relevant tests and regression checks after changes.</li><li>Only mark a task complete when implementation and evidence support completion.</li><li>Only close a sprint when its goal and acceptance criteria are met.</li><li>Record blockers, assumptions, demo data and known limitations honestly.</li></ul>
 </div>
 
-<h2 class="section-title">Technology Stack</h2>
-
-<div class="panel">
-    <ul>
-        <li><b>Frontend:</b> Next.js, TypeScript, Tailwind CSS, shadcn/ui</li>
-        <li><b>Backend:</b> Python, FastAPI</li>
-        <li><b>Agent:</b> LangGraph</li>
-        <li><b>LLM & Embeddings:</b> Google Gemini API</li>
-        <li><b>Database:</b> Supabase PostgreSQL</li>
-        <li><b>Vector Search:</b> pgvector</li>
-        <li><b>File Storage:</b> Supabase Storage</li>
-        <li><b>WhatsApp:</b> Meta WhatsApp Cloud API</li>
-        <li><b>Frontend Hosting:</b> Vercel Hobby</li>
-        <li><b>Backend Hosting:</b> Render Free</li>
-        <li><b>Version Control:</b> GitHub</li>
-    </ul>
-</div>
+<h2 class="section-title">Technology stack</h2>
+<div class="panel"><ul>
+ <li><b>Frontend:</b> Next.js, TypeScript, Tailwind CSS, shadcn/ui</li>
+ <li><b>UI theme:</b> Tweakcn Claude theme, OKLCH tokens, dark/light mode</li>
+ <li><b>Frontend state:</b> React state and Context API where appropriate</li>
+ <li><b>Backend:</b> Python, FastAPI</li><li><b>Agent:</b> LangGraph</li>
+ <li><b>LLM & embeddings:</b> Google Gemini API</li><li><b>Database:</b> Supabase PostgreSQL + pgvector</li>
+ <li><b>Storage:</b> Supabase Storage; Cloudinary for vehicle images</li>
+ <li><b>Messaging:</b> Meta WhatsApp Cloud API</li><li><b>Hosting:</b> Vercel frontend, Render backend</li>
+ <li><b>Version control:</b> GitHub</li>
+</ul></div>
 
 <div class="actions">
-    <button onclick="exportProgress()">Export Progress</button>
-    <button class="secondary" onclick="window.print()">Print Tracker</button>
-    <button class="danger" onclick="resetProgress()">Reset Progress</button>
+ <button onclick="exportProgress()">Export progress</button>
+ <button class="secondary" onclick="window.print()">Print tracker</button>
+ <button class="danger" onclick="resetProgress()">Reset saved changes</button>
 </div>
-
-<footer>
-    AutoMate AI · Project Tracker · Version 1.0
-    <br>
-    Progress is saved locally in this browser.
-</footer>
-
+<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is planned and not started.</p>
+<footer>AutoMate AI · Project Tracker · Version 2.0<br>Checkbox progress is saved locally in this browser.</footer>
 </div>
-
 <script>
-const checkboxes = document.querySelectorAll('.task input');
-const storageKey = 'automate-ai-project-progress-v1';
-
-// Restore saved progress. Tasks marked `checked` in the HTML are verified
-// engineering progress; a value saved in this browser only overrides them
-// when the box was toggled here.
-function loadProgress() {
-    checkboxes.forEach(box => {
-        const saved = localStorage.getItem(storageKey + '-' + box.id);
-        if (saved !== null) {
-            box.checked = saved === 'true';
-        }
-    });
-    updateDashboard();
+const boxes=[...document.querySelectorAll('.task input[type="checkbox"]')];
+const storageKey='automate-ai-project-progress-v2';
+function update(){
+ const done=boxes.filter(x=>x.checked).length,total=boxes.length,pct=total?Math.round(done/total*100):0;
+ document.getElementById('overallProgress').textContent=pct+'%';
+ document.getElementById('completedTasks').textContent=`${done} / ${total}`;
+ document.getElementById('overallBar').style.width=pct+'%';
+ document.getElementById('progressMessage').textContent=pct===100?'All tracked tasks are checked. Verify sprint acceptance criteria before declaring the project complete.':done===0?'No tasks are checked yet.':'Project work is in progress.';
+ let completed=0;
+ document.querySelectorAll('.sprint').forEach(s=>{
+  const tasks=[...s.querySelectorAll('.task input')],n=tasks.filter(x=>x.checked).length,p=Math.round(n/tasks.length*100);
+  s.querySelector('.sprint-progress').style.width=p+'%';
+  s.querySelector('.sprint-progress-text').textContent=`${p}% checked (${n}/${tasks.length} tasks)`;
+  const status=s.querySelector('.status');
+  if(n===tasks.length){status.textContent='All tasks checked';status.className='status done';completed++;}
+  else if(n>0){status.textContent='In progress';status.className='status active';}
+  else {status.textContent='Not started';status.className='status';}
+ });
+ document.getElementById('completedSprints').textContent=`${completed} / 4`;
 }
-
-// Save checkbox changes
-checkboxes.forEach(box => {
-    box.addEventListener('change', () => {
-        localStorage.setItem(storageKey + '-' + box.id, box.checked);
-        updateDashboard();
-    });
+boxes.forEach(b=>{
+ const saved=localStorage.getItem(storageKey+'-'+b.id);
+ if(saved!==null)b.checked=saved==='true';
+ b.addEventListener('change',()=>{localStorage.setItem(storageKey+'-'+b.id,String(b.checked));update();});
 });
-
-function updateDashboard() {
-    const total = checkboxes.length;
-    const completed = [...checkboxes].filter(box => box.checked).length;
-    const percentage = total ? Math.round((completed / total) * 100) : 0;
-
-    document.getElementById('overallProgress').textContent = percentage + '%';
-    document.getElementById('completedTasks').textContent =
-        completed + ' / ' + total;
-    document.getElementById('overallBar').style.width = percentage + '%';
-
-    document.getElementById('progressMessage').textContent =
-        percentage === 100
-        ? 'All project tasks completed!'
-        : percentage === 0
-        ? 'Project not started yet.'
-        : 'Project is in progress. Keep building!';
-
-    let completedSprints = 0;
-
-    document.querySelectorAll('.sprint').forEach(sprint => {
-        const tasks = sprint.querySelectorAll('.task input');
-        const done = [...tasks].filter(task => task.checked).length;
-        const sprintPercentage = Math.round((done / tasks.length) * 100);
-
-        sprint.querySelector('.sprint-progress').style.width =
-            sprintPercentage + '%';
-
-        sprint.querySelector('.sprint-progress-text').textContent =
-            sprintPercentage + '% completed (' + done + '/' + tasks.length + ')';
-
-        const status = sprint.querySelector('.status');
-
-        if (sprintPercentage === 100) {
-            status.textContent = 'Completed';
-            status.className = 'status done';
-            completedSprints++;
-        } else if (sprintPercentage > 0) {
-            status.textContent = 'In Progress';
-            status.className = 'status active';
-        } else {
-            status.textContent = 'Not Started';
-            status.className = 'status';
-        }
-    });
-
-    document.getElementById('completedSprints').textContent =
-        completedSprints + ' / 3';
+function exportProgress(){
+ let out='AUTOMATE AI — PROJECT PROGRESS\nGenerated: '+new Date().toLocaleString()+'\n\n';
+ document.querySelectorAll('.sprint').forEach(s=>{
+  out+=s.querySelector('h3').textContent+'\n';
+  s.querySelectorAll('.task').forEach(t=>{
+   const c=t.querySelector('input'),l=t.querySelector('label').childNodes[0].textContent.trim();
+   out+=(c.checked?'[DONE] ':'[PENDING] ')+l+'\n';
+  });out+='\n';
+ });
+ const blob=new Blob([out],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='automate-ai-progress.txt';a.click();URL.revokeObjectURL(url);
 }
-
-// Export progress as text file
-function exportProgress() {
-    let report = 'AUTOMATE AI - PROJECT PROGRESS\n';
-    report += 'Generated: ' + new Date().toLocaleString() + '\n\n';
-
-    document.querySelectorAll('.sprint').forEach(sprint => {
-        report += sprint.querySelector('h3').textContent + '\n';
-
-        sprint.querySelectorAll('.task').forEach(task => {
-            const checkbox = task.querySelector('input');
-            const label = task.querySelector('label').childNodes[0].textContent.trim();
-
-            report += (checkbox.checked ? '[DONE] ' : '[PENDING] ') +
-                label + '\n';
-        });
-
-        report += '\n';
-    });
-
-    const blob = new Blob([report], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = 'automate-ai-progress.txt';
-    link.click();
-
-    URL.revokeObjectURL(url);
+function resetProgress(){
+ if(!confirm('Reset all saved checkbox changes and restore the tracker baseline?'))return;
+ boxes.forEach(b=>localStorage.removeItem(storageKey+'-'+b.id));
+ location.reload();
 }
-
-// Reset all progress
-function resetProgress() {
-    if (!confirm('Are you sure you want to reset all project progress?')) {
-        return;
-    }
-
-    checkboxes.forEach(box => {
-        box.checked = false;
-        localStorage.removeItem(storageKey + '-' + box.id);
-    });
-
-    updateDashboard();
-}
-
-loadProgress();
+update();
 </script>
-
-</body>
-</html>
+</body></html>
