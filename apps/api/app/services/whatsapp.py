@@ -232,6 +232,14 @@ def deliver_reply(db: Session, sender: WhatsAppSender | None, wa_id: str, reply:
     return ok
 
 
+def deliver_text(db: Session, sender: WhatsAppSender | None, wa_id: str, message: Message) -> bool:
+    """Send a human-written message as-is (no Markdown conversion: the admin typed WhatsApp text)."""
+    ok = True
+    for part in split_text(message.content.strip()):
+        ok &= _send(db, sender, wa_id, message.conversation_id, message.id, "text", lambda s, p=part: s.send_text(wa_id, p))
+    return ok
+
+
 def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: WhatsAppSender | None,
                     msg: Inbound, allowed: set[str] | None = None) -> None:
     """Background task: run the shared agent for one inbound WhatsApp message and reply."""
@@ -245,7 +253,8 @@ def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: Whats
             if msg.kind in {"reaction", "unsupported", "system", "ephemeral"}:
                 _set_inbound(db, msg.wa_message_id, "ignored", conv_id)
                 return
-            _send(db, sender, msg.wa_id, conv_id, None, "text", lambda s: s.send_text(msg.wa_id, UNSUPPORTED_REPLY))
+            if conv is None or conv.status == "active":  # never send automated text while a person handles it
+                _send(db, sender, msg.wa_id, conv_id, None, "text", lambda s: s.send_text(msg.wa_id, UNSUPPORTED_REPLY))
             _set_inbound(db, msg.wa_message_id, "ignored", conv_id, error=f"Unsupported type: {msg.kind}")
             return
         _set_inbound(db, msg.wa_message_id, "processing", conv_id)
@@ -266,6 +275,9 @@ def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: Whats
             logger.exception("WhatsApp message processing failed")
             _send(db, sender, msg.wa_id, conv_id, None, "text", lambda s: s.send_text(msg.wa_id, FAILURE_REPLY))
             _set_inbound(db, msg.wa_message_id, "error", conv_id, error="internal_error")
+            return
+        if reply is None:  # a person is handling this conversation: the message is stored for them
+            _set_inbound(db, msg.wa_message_id, "processed", conversation.id)
             return
         delivered = deliver_reply(db, sender, msg.wa_id, reply)
         _set_inbound(db, msg.wa_message_id, "processed" if delivered else "error", conversation.id,

@@ -11,7 +11,8 @@ from app.database.session import Base
 
 CHANNELS = ("website", "whatsapp")
 ROLES = ("user", "assistant")
-CONVERSATION_STATUSES = ("active", "handover", "closed")
+CONVERSATION_STATUSES = ("active", "handover", "human", "closed")
+# active: AI answers | handover: waiting for a person, AI paused | human: claimed by an admin, AI paused | closed: resolved
 
 
 def _now() -> datetime:
@@ -25,9 +26,13 @@ class Conversation(Base):
     channel: Mapped[str] = mapped_column(String(20), default="website")
     # Website: anonymous browser session id. WhatsApp (Sprint 3): the customer's wa_id.
     customer_ref: Mapped[str | None] = mapped_column(String(120), index=True)
-    status: Mapped[str] = mapped_column(String(20), default="active")  # active | handover | closed
+    status: Mapped[str] = mapped_column(String(20), default="active")
     handover_reason: Mapped[str | None] = mapped_column(Text)
     handover_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column()  # admin_users.user_id (FK in PostgreSQL)
+    assigned_email: Mapped[str | None] = mapped_column(String(320))
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now, server_default=func.now()
@@ -50,3 +55,16 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+
+class ConversationEvent(Base):
+    """Audit trail of handling actions (claimed, assigned, resolved, AI resumed, ...)."""
+
+    __tablename__ = "conversation_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(40))
+    actor_email: Mapped[str | None] = mapped_column(String(320))  # None = the AI / the system
+    detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())

@@ -36,6 +36,7 @@ class AdminPrincipal:
     user_id: uuid.UUID
     email: str
     access_token: str
+    role: str = "agent"
 
 
 def _require_config() -> tuple[str, str]:
@@ -87,7 +88,7 @@ def authorize_admin(db: Session, verifier: TokenVerifier, token: str) -> AdminPr
     admin = db.get(AdminUser, user_id)
     if admin is None:
         raise PermissionDeniedError("This account is not an administrator.")
-    return AdminPrincipal(user_id=user_id, email=admin.email, access_token=token)
+    return AdminPrincipal(user_id=user_id, email=admin.email, access_token=token, role=admin.role or "agent")
 
 
 # ---------- Supabase Auth proxy -----------------------------------------------------------

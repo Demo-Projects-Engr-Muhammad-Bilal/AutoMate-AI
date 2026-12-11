@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { MessageMarkdown } from "@/components/chat/message-markdown";
 import { MessageAttachments } from "@/components/chat/vehicle-gallery";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiError, getConversation, sendChatMessage, warmUpBackend, type ChatMessage } from "@/lib/api";
+import { ApiError, getConversation, sendChatMessage, warmUpBackend, type ChatMessage, type ConversationStatus } from "@/lib/api";
 import { getSessionId, getStoredConversationId, storeConversationId } from "@/lib/chat-session";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ const SUGGESTIONS = [
 
 const MAX_LENGTH = 2000;
 const SLOW_HINT_MS = 8_000;
+const POLL_MS = 5_000;
 
 type PendingMessage = ChatMessage & { failed?: boolean };
 
@@ -29,6 +30,7 @@ export function ChatWindow() {
   const [error, setError] = useState<string | null>(null);
   const [lastFailed, setLastFailed] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
+  const [status, setStatus] = useState<ConversationStatus>("active");
   const conversationId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -43,7 +45,10 @@ export function ChatWindow() {
     }
     conversationId.current = stored;
     getConversation(stored, sessionId.current)
-      .then((conv) => setMessages(conv.messages))
+      .then((conv) => {
+        setMessages(conv.messages);
+        setStatus(conv.status ?? "active");
+      })
       .catch((err) => {
         // Only forget the conversation if the backend says it doesn't exist;
         // a temporary outage must not lose the customer's history.
@@ -57,6 +62,22 @@ export function ChatWindow() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
+
+  // While the showroom team is involved, pick up their replies (the AI is silent then).
+  const awaitingTeam = status === "handover" || status === "human";
+  useEffect(() => {
+    if (!awaitingTeam || sending) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "hidden" || !conversationId.current || !sessionId.current) return;
+      getConversation(conversationId.current, sessionId.current)
+        .then((conv) => {
+          setStatus(conv.status ?? "active");
+          setMessages((prev) => [...conv.messages, ...prev.filter((m) => m.failed)]);
+        })
+        .catch(() => undefined); // a missed poll is retried on the next tick
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [awaitingTeam, sending]);
 
   // Explain long waits (backend waking up after being idle).
   useEffect(() => {
@@ -91,7 +112,8 @@ export function ChatWindow() {
         });
         conversationId.current = res.conversation_id;
         storeConversationId(res.conversation_id);
-        setMessages((prev) => [...prev, res.reply]);
+        setStatus(res.status ?? "active");
+        if (res.reply) setMessages((prev) => [...prev, res.reply as ChatMessage]);
       } catch (err) {
         const apiError = err instanceof ApiError ? err : null;
         if (apiError?.conversationId) {
@@ -138,6 +160,7 @@ export function ChatWindow() {
     conversationId.current = null;
     storeConversationId(null);
     setMessages([]);
+    setStatus("active");
     setError(null);
     setLastFailed(null);
   }
@@ -153,8 +176,14 @@ export function ChatWindow() {
             <CarFront className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-semibold text-stone-900">Showroom assistant</p>
-            <p className="text-xs text-stone-500">Usually replies in a few seconds</p>
+            <p className="text-sm font-semibold text-stone-900">{awaitingTeam ? "Showroom team" : "Showroom assistant"}</p>
+            <p className="text-xs text-stone-500">
+              {status === "human"
+                ? "A team member is chatting with you"
+                : status === "handover"
+                  ? "A team member has been notified"
+                  : "Usually replies in a few seconds"}
+            </p>
           </div>
         </div>
         {messages.length > 0 && (
@@ -200,6 +229,7 @@ export function ChatWindow() {
             >
               {m.role === "assistant" ? (
                 <>
+                  {m.sender === "human" && <p className="mb-1 text-xs font-medium text-stone-500">Showroom team</p>}
                   <MessageMarkdown content={m.content} />
                   <MessageAttachments attachments={m.attachments} />
                 </>
@@ -209,6 +239,14 @@ export function ChatWindow() {
             </div>
           </div>
         ))}
+
+        {awaitingTeam && !sending && (
+          <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-900">
+            {status === "human"
+              ? "You are now chatting with the showroom team. The assistant is paused."
+              : "Your request was passed to the showroom team. They will reply here; you can keep writing."}
+          </p>
+        )}
 
         {sending && (
           <div className="flex flex-col items-start gap-1.5" aria-label="Assistant is typing">

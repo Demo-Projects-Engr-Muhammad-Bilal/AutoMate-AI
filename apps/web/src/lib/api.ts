@@ -18,16 +18,24 @@ export interface ChatMessage {
   content: string;
   created_at: string;
   attachments?: MessageAttachment[];
+  /** customer | ai | human; human replies come from the showroom team. */
+  sender?: "customer" | "ai" | "human";
 }
+
+/** active: the AI answers. handover: waiting for a person. human: a team member is replying. closed: resolved. */
+export type ConversationStatus = "active" | "handover" | "human" | "closed";
 
 export interface ChatResponse {
   conversation_id: string;
-  reply: ChatMessage;
+  /** null while a person handles the conversation: the AI stays silent. */
+  reply: ChatMessage | null;
+  status?: ConversationStatus;
 }
 
 export interface ConversationResponse {
   id: string;
   channel: string;
+  status?: ConversationStatus;
   created_at: string;
   messages: ChatMessage[];
 }

@@ -16,6 +16,7 @@ class AdminUser(Base):
     # SQLite test database does not need Supabase's auth schema.
     user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320))
+    role: Mapped[str] = mapped_column(String(20), default="agent", server_default="agent")  # owner | admin | agent
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), server_default=func.now()
     )

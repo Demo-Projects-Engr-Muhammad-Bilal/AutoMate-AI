@@ -26,7 +26,8 @@ def send_chat_message(
         conversation_id=payload.conversation_id,
         customer_ref=payload.session_id,
     )
-    return ChatResponse(conversation_id=conversation.id, reply=MessageOut.model_validate(reply))
+    return ChatResponse(conversation_id=conversation.id, status=conversation.status,
+                        reply=MessageOut.model_validate(reply) if reply else None)
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationOut)

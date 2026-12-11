@@ -78,7 +78,7 @@ def clean_database():
     else:
         with engine.begin() as conn:
             conn.exec_driver_sql(
-                "truncate table public.whatsapp_messages, public.document_chunks, public.knowledge_documents, public.test_drive_requests, "
+                "truncate table public.conversation_events, public.whatsapp_messages, public.document_chunks, public.knowledge_documents, public.test_drive_requests, "
                 "public.vehicles, public.messages, public.conversations, public.admin_users cascade"
             )
     yield
@@ -113,7 +113,7 @@ def db():
 @pytest.fixture
 def admin_id(db) -> uuid.UUID:
     user_id = uuid.uuid4()
-    db.add(AdminUser(user_id=user_id, email="admin@example.com"))
+    db.add(AdminUser(user_id=user_id, email="admin@example.com", role="owner"))
     db.commit()
     return user_id
 

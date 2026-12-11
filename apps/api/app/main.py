@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import admin, chat, health, vehicles, whatsapp
+from app.api.routes import admin, admin_conversations, chat, health, vehicles, whatsapp
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.database.session import describe_database_url
@@ -38,6 +38,7 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(vehicles.router)
     app.include_router(admin.router)
+    app.include_router(admin_conversations.router)
     app.include_router(whatsapp.router)
     return app
 

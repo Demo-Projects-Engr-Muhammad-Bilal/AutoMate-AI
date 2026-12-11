@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.errors import AIServiceUnavailableError, AppError, NotFoundError
 from app.models.conversation import Conversation, Message
 from app.services.attachments import strip_image_urls
+from app.services.handover import record_event
 from app.services.llm import ChatTurn, LLMClient
 from app.tools import ToolContext
 
@@ -69,16 +70,28 @@ def handle_customer_message(
     text: str,
     conversation_id: uuid.UUID | None = None,
     customer_ref: str | None = None,
-) -> tuple[Conversation, Message]:
+) -> tuple[Conversation, Message | None]:
     """Persist the customer message, run the shared agent and persist the reply.
+
+    The AI answers only while the conversation is `active`. When it is waiting for a person or an
+    admin is handling it, the customer's message is stored and no AI reply is made (reply is None).
+    A customer writing in a resolved conversation reopens it for the AI.
 
     The customer's message is committed before the AI call so it is never lost.
     If the AI call fails, the error propagates and no assistant message is stored.
     """
     settings = get_settings()
     conversation = get_or_create_conversation(db, channel, conversation_id, customer_ref)
+    if conversation.status == "closed":
+        conversation.status, conversation.assigned_to, conversation.assigned_email = "active", None, None
+        conversation.assigned_at = conversation.resolved_at = None
+        record_event(db, conversation, "reopened_by_customer")
     db.add(Message(conversation_id=conversation.id, role="user", content=text, meta={}))
+    conversation.updated_at = datetime.now(timezone.utc)
     db.commit()
+    if conversation.status != "active":
+        logger.info("Conversation %s is handled by a person (status=%s); no AI reply", conversation.id, conversation.status)
+        return conversation, None
 
     history = load_history(db, conversation.id, settings.max_history_messages)
     ctx = ToolContext(db=db, channel=channel, conversation_id=conversation.id)
@@ -99,7 +112,11 @@ def handle_customer_message(
         exc.conversation_id = conversation.id
         raise
 
-    conversation = db.get(Conversation, conversation.id)  # tools may have changed it (handover)
+    db.refresh(conversation)  # tools may have changed it (handover), or an admin may have claimed it meanwhile
+    if conversation.status == "human":
+        # An admin took over while the AI was thinking: the AI must not speak over them.
+        logger.info("Discarded an AI reply for conversation %s: an admin claimed it meanwhile", conversation.id)
+        return conversation, None
     meta: dict = {"provider": llm.name}
     if ctx.actions:
         meta["tools"] = ctx.actions

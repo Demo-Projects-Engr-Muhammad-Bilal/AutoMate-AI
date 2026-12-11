@@ -43,6 +43,8 @@ class MessageOut(BaseModel):
     content: str
     created_at: datetime
     attachments: list[AttachmentOut] = Field(default_factory=list)
+    # customer | ai | human (never exposes which admin wrote it)
+    sender: Literal["customer", "ai", "human"] = "ai"
 
     @model_validator(mode="before")
     @classmethod
@@ -65,12 +67,16 @@ class MessageOut(BaseModel):
             if attachments:
                 fields["content"] = strip_image_urls(fields["content"]) or "Here are the photos."
         fields["attachments"] = attachments
+        fields["sender"] = (("human" if meta.get("sender") == "human" else "ai")
+                           if fields.get("role") == "assistant" else "customer")
         return fields
 
 
 class ChatResponse(BaseModel):
     conversation_id: uuid.UUID
-    reply: MessageOut
+    # None while a person is handling the conversation: the AI stays silent and the team answers here.
+    reply: MessageOut | None = None
+    status: str = "active"
 
 
 class ConversationOut(BaseModel):
@@ -78,5 +84,6 @@ class ConversationOut(BaseModel):
 
     id: uuid.UUID
     channel: str
+    status: str = "active"
     created_at: datetime
     messages: list[MessageOut]

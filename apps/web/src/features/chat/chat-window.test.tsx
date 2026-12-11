@@ -211,4 +211,32 @@ describe("ChatWindow", () => {
     expect(screen.getByText("2018 Suzuki Alto", { selector: "strong" })).toBeInTheDocument();
     expect(screen.queryByText(/\*\*/)).toBeNull();
   });
+
+  it("stays silent during a handover and shows the team's reply when it arrives", async () => {
+    const convId = "11111111-1111-1111-1111-111111111111";
+    let polled = false;
+    const api = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/api/chat")) return jsonResponse(200, { conversation_id: convId, reply: null, status: "handover" });
+      polled = true;
+      return jsonResponse(200, {
+        id: convId, channel: "website", status: "human", created_at: new Date().toISOString(),
+        messages: [
+          { id: "m1", role: "user", sender: "customer", content: "Can I talk to someone?", created_at: new Date().toISOString() },
+          { id: "m2", role: "assistant", sender: "human", content: "Hi, this is the showroom team.", created_at: new Date().toISOString() },
+        ],
+      });
+    });
+    stubFetch(api);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+    await user.type(screen.getByLabelText("Message"), "Can I talk to someone?");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText(/passed to the showroom team/i)).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-role="assistant"]')).toHaveLength(0); // the AI said nothing
+    await waitFor(() => expect(polled).toBe(true), { timeout: 8000 });
+    expect(await screen.findByText("Hi, this is the showroom team.")).toBeInTheDocument();
+    expect(screen.getAllByText("Showroom team").length).toBeGreaterThan(0);
+    expect(screen.getByText(/chatting with the showroom team/i)).toBeInTheDocument();
+  }, 15000);
 });
