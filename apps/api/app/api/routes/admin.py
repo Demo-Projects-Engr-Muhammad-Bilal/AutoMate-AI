@@ -13,6 +13,7 @@ from app.core.errors import BadRequestError, NotFoundError
 from app.database.session import get_session_factory
 from app.models.conversation import Conversation, Message
 from app.models.knowledge import KnowledgeDocument
+from app.models.whatsapp import WhatsAppMessage
 from app.schemas.admin import (
     AdminMe,
     ConversationDetail,
@@ -191,12 +192,23 @@ def admin_get_conversation(conversation_id: uuid.UUID, admin: Admin, db: DbSessi
     conv = db.get(Conversation, conversation_id)
     if conv is None:
         raise NotFoundError("Conversation not found.")
+    delivery: dict = {}
+    if conv.channel == "whatsapp":
+        rank = {"failed": 4, "accepted": 0, "sent": 1, "delivered": 2, "read": 3}
+        for row in db.scalars(select(WhatsAppMessage).where(WhatsAppMessage.conversation_id == conv.id,
+                                                            WhatsAppMessage.message_id.isnot(None))):
+            # A reply can be several WhatsApp messages (text parts, photos): show the least advanced
+            # status, or "failed" if any part failed.
+            prev = delivery.get(row.message_id)
+            if prev is None or row.status == "failed" or (prev != "failed" and rank.get(row.status, 0) < rank.get(prev, 0)):
+                delivery[row.message_id] = row.status
     return ConversationDetail(
         id=conv.id, channel=conv.channel, customer_ref=conv.customer_ref, status=conv.status,
         handover_reason=conv.handover_reason, handover_requested_at=conv.handover_requested_at,
         created_at=conv.created_at, updated_at=conv.updated_at,
         messages=[{"id": m.id, "role": m.role, "content": m.content, "created_at": m.created_at,
-                   "metadata": m.meta or {}} for m in conv.messages],
+                   "metadata": {**(m.meta or {}), **({"whatsapp_delivery": delivery[m.id]} if m.id in delivery else {})}}
+                  for m in conv.messages],
     )
 
 

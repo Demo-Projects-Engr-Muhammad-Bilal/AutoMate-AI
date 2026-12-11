@@ -65,6 +65,16 @@ class Settings(BaseSettings):
     cloudinary_api_key: str | None = None
     cloudinary_api_secret: str | None = None
 
+    # WhatsApp Cloud API (Meta). Server-side only.
+    whatsapp_access_token: str | None = None
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_verify_token: str | None = None
+    whatsapp_app_secret: str | None = None
+    whatsapp_graph_version: str = Field(default="v24.0", pattern=r"^v\d+\.\d+$")
+    whatsapp_timeout_seconds: float = 15.0
+    # Optional: comma-separated wa_ids allowed to use the bot (empty = everyone who messages the number).
+    whatsapp_allowed_numbers: str = ""
+
     showroom_timezone: str = "Asia/Karachi"
     default_currency: str = "PKR"
 
@@ -103,6 +113,18 @@ class Settings(BaseSettings):
     @property
     def gemini_fallback_model_list(self) -> list[str]:
         return [m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()]
+
+    @property
+    def whatsapp_receive_configured(self) -> bool:
+        return bool(self.whatsapp_verify_token and self.whatsapp_app_secret)
+
+    @property
+    def whatsapp_send_configured(self) -> bool:
+        return bool(self.whatsapp_access_token and self.whatsapp_phone_number_id)
+
+    @property
+    def whatsapp_allowed_list(self) -> set[str]:
+        return {n.strip().lstrip("+") for n in self.whatsapp_allowed_numbers.split(",") if n.strip()}
 
     @property
     def supabase_base_url(self) -> str | None:

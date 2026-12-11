@@ -33,7 +33,8 @@ function ConversationPanel({ id, onChanged }: { id: string; onChanged: () => voi
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={STATUS_TONE[data.status]}>{data.status === "handover" ? "Needs a human" : label(data.status)}</Badge>
           <span className="inline-flex items-center gap-1 text-xs text-stone-500">
-            <ChannelIcon channel={data.channel} /> {label(data.channel)} · started {formatDateTime(data.created_at)}
+            <ChannelIcon channel={data.channel} /> {label(data.channel)}
+            {data.channel === "whatsapp" && data.customer_ref ? ` +${data.customer_ref}` : ""} · started {formatDateTime(data.created_at)}
           </span>
         </div>
         {data.handover_reason && (
@@ -75,6 +76,7 @@ function ConversationPanel({ id, onChanged }: { id: string; onChanged: () => voi
             <p className="mt-0.5 text-[11px] text-stone-400">
               {m.role === "user" ? "Customer" : "Assistant"} · {formatDateTime(m.created_at)}
               {m.metadata.tools?.length ? ` · tools: ${m.metadata.tools.map((t) => t.tool + (t.ok ? "" : " (failed)")).join(", ")}` : ""}
+              {m.metadata.whatsapp_delivery ? ` · WhatsApp: ${m.metadata.whatsapp_delivery}` : ""}
             </p>
           </li>
         ))}
@@ -122,7 +124,8 @@ export default function ConversationsPage() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1 text-xs text-stone-500">
-                    <ChannelIcon channel={c.channel} /> {formatDateTime(c.updated_at)} · {c.message_count} messages
+                    <ChannelIcon channel={c.channel} />
+                    {c.channel === "whatsapp" && c.customer_ref ? ` +${c.customer_ref} ·` : ""} {formatDateTime(c.updated_at)} · {c.message_count} messages
                   </span>
                   {c.status !== "active" && (
                     <Badge tone={STATUS_TONE[c.status]}>{c.status === "handover" ? "Needs a human" : label(c.status)}</Badge>

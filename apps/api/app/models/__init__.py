@@ -5,5 +5,6 @@ from app.models.conversation import Conversation, Message
 from app.models.knowledge import DocumentChunk, KnowledgeDocument
 from app.models.test_drive import TestDriveRequest
 from app.models.vehicle import Vehicle
+from app.models.whatsapp import WhatsAppMessage
 
-__all__ = ["AdminUser", "Conversation", "Message", "DocumentChunk", "KnowledgeDocument", "TestDriveRequest", "Vehicle"]
+__all__ = ["AdminUser", "Conversation", "Message", "DocumentChunk", "KnowledgeDocument", "TestDriveRequest", "Vehicle", "WhatsAppMessage"]

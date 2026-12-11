@@ -171,7 +171,7 @@ export interface ConversationDetail extends Omit<ConversationSummary, "message_c
     role: "user" | "assistant";
     content: string;
     created_at: string;
-    metadata: { tools?: { tool: string; ok: boolean }[]; provider?: string };
+    metadata: { tools?: { tool: string; ok: boolean }[]; provider?: string; whatsapp_delivery?: string };
     attachments?: MessageAttachment[];
   }[];
 }

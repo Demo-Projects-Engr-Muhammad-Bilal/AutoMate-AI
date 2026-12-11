@@ -31,6 +31,12 @@ def health() -> JSONResponse:
         "llm_configured": llm_configured,
         # Which settings are present (never their values), to debug hosting dashboards.
         "image_uploads_configured": cloudinary_configured(),
+        "whatsapp": {
+            "receive_configured": settings.whatsapp_receive_configured,
+            "send_configured": settings.whatsapp_send_configured,
+            "graph_version": settings.whatsapp_graph_version,
+            "allowlist_active": bool(settings.whatsapp_allowed_list),
+        },
         "admin_auth": {
             "supabase_url_set": bool(settings.supabase_base_url),
             "supabase_url_valid": bool(settings.supabase_base_url and settings.supabase_base_url.startswith("https://")
