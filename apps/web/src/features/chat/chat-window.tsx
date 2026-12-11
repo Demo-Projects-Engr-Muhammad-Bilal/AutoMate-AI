@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { ArrowUp, CarFront, RotateCcw, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { MessageMarkdown } from "@/components/chat/message-markdown";
+import { MessageAttachments } from "@/components/chat/vehicle-gallery";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, getConversation, sendChatMessage, warmUpBackend, type ChatMessage } from "@/lib/api";
 import { getSessionId, getStoredConversationId, storeConversationId } from "@/lib/chat-session";
@@ -189,14 +191,21 @@ export function ChatWindow() {
             <div
               data-role={m.role}
               className={cn(
-                "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
                 m.role === "user"
-                  ? "rounded-br-md bg-stone-900 text-stone-50"
+                  ? "whitespace-pre-wrap rounded-br-md bg-stone-900 text-stone-50"
                   : "rounded-bl-md bg-stone-100 text-stone-800",
                 m.failed && "opacity-60",
               )}
             >
-              {m.content}
+              {m.role === "assistant" ? (
+                <>
+                  <MessageMarkdown content={m.content} />
+                  <MessageAttachments attachments={m.attachments} />
+                </>
+              ) : (
+                m.content
+              )}
             </div>
           </div>
         ))}

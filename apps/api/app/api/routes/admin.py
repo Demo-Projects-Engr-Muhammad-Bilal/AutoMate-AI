@@ -26,6 +26,7 @@ from app.schemas.admin import (
 )
 from app.schemas.test_drive import TestDriveOut, TestDriveStatus, TestDriveUpdate
 from app.schemas.vehicle import VehicleCreate, VehicleFilters, VehicleOut, VehicleUpdate
+from app.services.attachments import markdown_to_plain
 from app.services import auth as auth_svc
 from app.services import knowledge as kb
 from app.services import test_drives as td
@@ -179,7 +180,7 @@ def admin_list_conversations(
         out.append(ConversationSummary(
             id=conv.id, channel=conv.channel, customer_ref=conv.customer_ref, status=conv.status,
             handover_reason=conv.handover_reason, handover_requested_at=conv.handover_requested_at,
-            message_count=n or 0, last_message=(last or "")[:160] or None,
+            message_count=n or 0, last_message=markdown_to_plain(last or "")[:160] or None,
             created_at=conv.created_at, updated_at=conv.updated_at,
         ))
     return out

@@ -1,10 +1,23 @@
 export type ChatRole = "user" | "assistant";
 
+export interface GalleryImage {
+  url: string;
+  alt: string;
+}
+
+/** Structured content sent with a message (built by the backend from database records). */
+export interface MessageAttachment {
+  type: "vehicle_gallery";
+  title: string;
+  images: GalleryImage[];
+}
+
 export interface ChatMessage {
   id: string;
   role: ChatRole;
   content: string;
   created_at: string;
+  attachments?: MessageAttachment[];
 }
 
 export interface ChatResponse {

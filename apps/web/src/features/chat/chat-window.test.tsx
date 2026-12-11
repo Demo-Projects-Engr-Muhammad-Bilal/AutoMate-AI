@@ -194,4 +194,21 @@ describe("ChatWindow", () => {
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("renders assistant Markdown and a photo gallery from structured attachments", async () => {
+    const cdn = "https://res.cloudinary.com/demo/image/upload/v1/automate-ai/vehicles/";
+    const body = reply("Here are the photos of the **2018 Suzuki Alto**:");
+    (body.reply as Record<string, unknown>).attachments = [
+      { type: "vehicle_gallery", title: "2018 Suzuki Alto", images: [{ url: cdn + "a1.webp", alt: "2018 Suzuki Alto - Photo 1" }] },
+    ];
+    stubFetch(vi.fn().mockImplementation(() => jsonResponse(200, body)));
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+    await user.type(screen.getByLabelText("Message"), "Show me photos of the Alto");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByRole("img", { name: "2018 Suzuki Alto - Photo 1" })).toHaveAttribute("src", cdn + "a1.webp");
+    expect(screen.getByText("2018 Suzuki Alto", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.queryByText(/\*\*/)).toBeNull();
+  });
 });

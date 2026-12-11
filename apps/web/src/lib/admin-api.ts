@@ -3,7 +3,7 @@
  * browser only ever holds the admin's own session tokens, kept in sessionStorage (cleared
  * when the tab closes). Every admin request is authorised again by the backend.
  */
-import { ApiError, request } from "@/lib/api";
+import { ApiError, request, type MessageAttachment } from "@/lib/api";
 
 const SESSION_KEY = "automate-ai.admin-session";
 
@@ -172,6 +172,7 @@ export interface ConversationDetail extends Omit<ConversationSummary, "message_c
     content: string;
     created_at: string;
     metadata: { tools?: { tool: string; ok: boolean }[]; provider?: string };
+    attachments?: MessageAttachment[];
   }[];
 }
 

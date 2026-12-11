@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Globe, MessageCircle } from "lucide-react";
 
+import { MessageMarkdown } from "@/components/chat/message-markdown";
+import { MessageAttachments } from "@/components/chat/vehicle-gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
@@ -57,11 +59,18 @@ function ConversationPanel({ id, onChanged }: { id: string; onChanged: () => voi
           <li key={m.id} className={cn("max-w-[85%]", m.role === "user" ? "ml-auto text-right" : "")}>
             <div
               className={cn(
-                "inline-block rounded-2xl px-3 py-2 text-left text-sm whitespace-pre-wrap",
-                m.role === "user" ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-800",
+                "inline-block rounded-2xl px-3 py-2 text-left text-sm",
+                m.role === "user" ? "bg-stone-900 whitespace-pre-wrap text-white" : "bg-stone-100 text-stone-800",
               )}
             >
-              {m.content}
+              {m.role === "assistant" ? (
+                <>
+                  <MessageMarkdown content={m.content} />
+                  <MessageAttachments attachments={m.attachments} />
+                </>
+              ) : (
+                m.content
+              )}
             </div>
             <p className="mt-0.5 text-[11px] text-stone-400">
               {m.role === "user" ? "Customer" : "Assistant"} · {formatDateTime(m.created_at)}

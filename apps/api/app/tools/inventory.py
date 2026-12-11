@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from app.core.errors import BadRequestError
 from app.schemas.vehicle import VehicleFilters
 from app.services import vehicles as svc
+from app.services.attachments import vehicle_gallery
 from app.tools import ToolContext, register_tool
 
 _ENUMS = {
@@ -105,3 +106,20 @@ def check_availability(ctx: ToolContext, args: dict) -> dict:
     vehicle = svc.get_vehicle(ctx.db, _uuid(args.get("vehicle_id")))
     _remember(ctx, [svc.vehicle_summary(vehicle)])
     return {"vehicle_id": str(vehicle.id), "name": vehicle.display_name, "availability": vehicle.availability}
+
+
+@register_tool(
+    "show_car_photos",
+    "Show the customer the photos of one vehicle (by vehicle_id). The photos are displayed below your "
+    "reply automatically; never write image links or URLs yourself.",
+    {"type": "object", "properties": {"vehicle_id": {"type": "string"}}, "required": ["vehicle_id"]},
+)
+def show_car_photos(ctx: ToolContext, args: dict) -> dict:
+    vehicle = svc.get_vehicle(ctx.db, _uuid(args.get("vehicle_id")))
+    _remember(ctx, [svc.vehicle_summary(vehicle)])
+    gallery = vehicle_gallery(vehicle.display_name, list(vehicle.images or []))
+    if gallery is None:
+        return {"name": vehicle.display_name, "photos_shown": 0, "note": "This vehicle has no photos yet."}
+    if all(a["title"] != gallery["title"] for a in ctx.attachments):
+        ctx.attachments.append(gallery)
+    return {"name": vehicle.display_name, "photos_shown": len(gallery["images"])}

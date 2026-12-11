@@ -153,5 +153,6 @@ def vehicle_details(v: Vehicle) -> dict:
         **vehicle_summary(v),
         "description": v.description,
         "specifications": v.specifications or {},
-        "images": v.images or [],
+        # Photo URLs are not given to the model; show_car_photos attaches them to the reply.
+        "photo_count": len(v.images or []),
     }

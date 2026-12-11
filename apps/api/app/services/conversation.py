@@ -15,6 +15,7 @@ from app.agents.graph import run_agent
 from app.core.config import get_settings
 from app.core.errors import AIServiceUnavailableError, AppError, NotFoundError
 from app.models.conversation import Conversation, Message
+from app.services.attachments import strip_image_urls
 from app.services.llm import ChatTurn, LLMClient
 from app.tools import ToolContext
 
@@ -84,6 +85,10 @@ def handle_customer_message(
         )
         # The model must never echo the internal reference notes added in _model_view.
         reply_text = "\n".join(line for line in reply_text.splitlines() if not line.strip().startswith("[reference:")).strip()
+        # Photos are delivered as structured attachments, never as raw links in the text.
+        reply_text = strip_image_urls(reply_text)
+        if not reply_text and ctx.attachments:
+            reply_text = "Here are the photos."
         if not reply_text:
             raise AIServiceUnavailableError()
     except AppError as exc:
@@ -97,6 +102,8 @@ def handle_customer_message(
         meta["tools"] = ctx.actions
     if ctx.vehicle_refs:
         meta["vehicle_refs"] = ctx.vehicle_refs
+    if ctx.attachments:
+        meta["attachments"] = ctx.attachments
     reply = Message(conversation_id=conversation.id, role="assistant", content=reply_text, meta=meta)
     db.add(reply)
     conversation.updated_at = datetime.now(timezone.utc)

@@ -2,7 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.services.attachments import safe_attachments
 
 
 class ChatRequest(BaseModel):
@@ -20,6 +22,19 @@ class ChatRequest(BaseModel):
         return value
 
 
+class ImageOut(BaseModel):
+    url: str
+    alt: str
+
+
+class AttachmentOut(BaseModel):
+    """Structured content shown with a message, e.g. a vehicle's photo gallery."""
+
+    type: Literal["vehicle_gallery"]
+    title: str
+    images: list[ImageOut]
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -27,6 +42,19 @@ class MessageOut(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime
+    attachments: list[AttachmentOut] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def attachments_from_meta(cls, data):
+        """Build attachments from a stored message's metadata (re-validated on every read)."""
+        if isinstance(data, dict):
+            if "attachments" not in data and isinstance(data.get("metadata"), dict):
+                data = {**data, "attachments": safe_attachments(data["metadata"].get("attachments"))}
+            return data
+        meta = getattr(data, "meta", None) or {}
+        return {"id": data.id, "role": data.role, "content": data.content, "created_at": data.created_at,
+                "attachments": safe_attachments(meta.get("attachments"))}
 
 
 class ChatResponse(BaseModel):

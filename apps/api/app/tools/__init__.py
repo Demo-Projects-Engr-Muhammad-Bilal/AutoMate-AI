@@ -28,6 +28,8 @@ class ToolContext:
     # Filled while tools run, persisted with the assistant message for audit / later turns.
     vehicle_refs: dict[str, str] = field(default_factory=dict)
     actions: list[dict] = field(default_factory=list)
+    # Structured content shown with the reply (e.g. vehicle photo galleries).
+    attachments: list[dict] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
