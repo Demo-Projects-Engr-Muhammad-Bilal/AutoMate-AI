@@ -129,6 +129,13 @@ def deactivate_vehicle(db: Session, vehicle_id: uuid.UUID) -> Vehicle:
 
 # ---------- customer-facing views (used by the agent tools) -------------------------------
 
+def _listing_note(v: Vehicle) -> str | None:
+    """Tell the model when a listing is a demo or its year is only an estimate, so it says so."""
+    text = v.description or ""
+    notes = [s.strip() + "." for s in text.split(".") if "not confirmed" in s or "Demo listing" in s]
+    return " ".join(notes)[:300] or None
+
+
 def vehicle_summary(v: Vehicle) -> dict:
     return {
         "vehicle_id": str(v.id),
@@ -145,6 +152,7 @@ def vehicle_summary(v: Vehicle) -> dict:
         "condition": v.condition,
         "color": v.color,
         "availability": v.availability,
+        "listing_note": _listing_note(v),
     }
 
 

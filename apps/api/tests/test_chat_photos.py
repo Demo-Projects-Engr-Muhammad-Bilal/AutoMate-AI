@@ -91,3 +91,12 @@ def test_old_messages_with_photo_links_render_as_a_gallery(client, session_id, d
     assert msg["content"].endswith("Would you like a test drive?")
     assert msg["attachments"][0]["title"] == "2019 Toyota Corolla"
     assert [i["alt"] for i in msg["attachments"][0]["images"]] == ["2019 Toyota Corolla - Photo 1", "2019 Toyota Corolla - Photo 2"]
+
+
+def test_search_results_flag_unconfirmed_years(make_vehicle, db):
+    from app.services.vehicles import get_vehicle, vehicle_summary
+    import uuid
+    car = make_vehicle(description="Black sedan. Model year not confirmed: the photos suggest 2017-2020. Demo listing: x")
+    note = vehicle_summary(get_vehicle(db, uuid.UUID(car["id"])))["listing_note"]
+    assert "2017-2020" in note and "Demo listing" in note
+    assert vehicle_summary(get_vehicle(db, uuid.UUID(make_vehicle()["id"])))["listing_note"] is None
