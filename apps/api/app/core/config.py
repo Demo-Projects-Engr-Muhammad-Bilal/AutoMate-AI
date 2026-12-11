@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,8 +45,17 @@ class Settings(BaseSettings):
 
     # Supabase Auth + Storage. The publishable (anon) key is public by design; the
     # backend never needs the service-role key.
-    supabase_url: str | None = None
-    supabase_publishable_key: str | None = None
+    # Common alternative names are accepted too (dashboards and Supabase docs use several).
+    supabase_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_PROJECT_URL")
+    )
+    supabase_publishable_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_KEY",
+        ),
+    )
     storage_bucket: str = "knowledge-base"
     max_upload_mb: int = Field(default=10, ge=1, le=50)
 
@@ -58,7 +67,13 @@ class Settings(BaseSettings):
     def strip_whitespace(cls, value):
         # Dashboard copy-paste often adds trailing spaces or newlines (seen on Render:
         # database "postgres " does not exist).
-        return value.strip() if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        value = value.strip()
+        # Values pasted with surrounding quotes ("https://...") are unquoted.
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1].strip()
+        return value
 
     @field_validator("database_url")
     @classmethod

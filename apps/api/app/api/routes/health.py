@@ -19,5 +19,12 @@ def health() -> JSONResponse:
         "database": "ok" if db_ok else "unreachable",
         "llm_provider": settings.llm_provider,
         "llm_configured": llm_configured,
+        # Which settings are present (never their values), to debug hosting dashboards.
+        "admin_auth": {
+            "supabase_url_set": bool(settings.supabase_base_url),
+            "supabase_url_valid": bool(settings.supabase_base_url and settings.supabase_base_url.startswith("https://")
+                                       and ".supabase.co" in settings.supabase_base_url),
+            "publishable_key_set": bool(settings.supabase_publishable_key),
+        },
     }
     return JSONResponse(status_code=200 if db_ok else 503, content=body)

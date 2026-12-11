@@ -234,3 +234,19 @@ def test_settings_strip_pasted_whitespace():
     )
     assert s.database_url.endswith("/postgres")
     assert s.gemini_api_key == "key"
+
+
+def test_supabase_settings_accept_alternative_names_and_quotes(monkeypatch):
+    monkeypatch.delenv("SUPABASE_PUBLISHABLE_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.setenv("NEXT_PUBLIC_SUPABASE_URL", ' "https://abc.supabase.co/" ')
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "'sb_publishable_x'")
+    s = Settings(_env_file=None)
+    assert s.supabase_base_url == "https://abc.supabase.co"
+    assert s.supabase_publishable_key == "sb_publishable_x"
+
+
+def test_health_reports_admin_config_without_values(client):
+    body = client.get("/health").json()
+    assert body["admin_auth"] == {"supabase_url_set": True, "supabase_url_valid": True, "publishable_key_set": True}
+    assert "sb_publishable_test" not in str(body)
