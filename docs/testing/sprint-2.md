@@ -87,3 +87,14 @@ password, which is never shared with the assistant. See the tracker notes for th
   endpoint also removes the stored file (automated test).
 - Not yet exercised live: the Vehicles, Test drives and Conversations admin screens
   (tracker tasks s2t9 and s2t10 stay open until they are).
+
+## Cloudinary vehicle images (2026-12-11)
+
+- Automated: admin-only upload route, JPEG/PNG/WebP detected by content (SVG/PDF/empty/oversize
+  rejected), signature matches Cloudinary's documented algorithm, secret never in the request,
+  credential errors mapped, vehicles accept only `https://res.cloudinary.com` URLs; frontend
+  uploader uploads, rejects unsupported files and removes images.
+- Live: a signed upload with the owner's real credentials stored a generated 8x8 PNG under
+  `automate-ai/vehicles`, the public URL served it (200 image/png), and it was then deleted
+  (`destroy` returned ok). Render reports `image_uploads_configured: true`; the live upload
+  route returns 401 without an admin token.
