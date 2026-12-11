@@ -109,3 +109,17 @@ password, which is never shared with the assistant. See the tracker notes for th
   returns 200 and is byte-identical to its source file, make/model match each `car.txt`,
   the live public `/api/vehicles` returns all 10, and live chat answered an SUV-under-budget
   question with the two matching cars and their exact database prices.
+
+## Chat formatting and in-chat vehicle photos (2026-12-11, live)
+
+- Cause of "View Photo 1..5" links: the reply was saved at 13:39 UTC, before the gallery fix
+  was deployed; old replies kept their links, which the new Markdown renderer showed as links.
+  Older replies with photo links are now turned into a gallery when read (stored rows unchanged).
+- Live (https://web-psi-brown-20.vercel.app), real browser: "Can u provide me images of this car?"
+  after a Corolla search showed 5 Corolla thumbnails inside the chat; clicking opened the in-page
+  viewer; the Alto request showed the black Alto's 5 photos; after reload all 10 thumbnails were
+  present and loaded, with no Cloudinary URLs in the chat text. Screenshots in `screenshots/`.
+- The owner's earlier conversation now returns its Corolla gallery from the live API with no links
+  left in the text.
+- Corolla year: the dataset says 2017-2020 (visual estimate); 2019 is a demo value. Every demo
+  listing now states the estimated range and the agent is given that note in search results.
