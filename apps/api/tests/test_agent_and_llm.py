@@ -248,5 +248,7 @@ def test_supabase_settings_accept_alternative_names_and_quotes(monkeypatch):
 
 def test_health_reports_admin_config_without_values(client):
     body = client.get("/health").json()
-    assert body["admin_auth"] == {"supabase_url_set": True, "supabase_url_valid": True, "publishable_key_set": True}
+    auth = body["admin_auth"]
+    assert (auth["supabase_url_set"], auth["supabase_url_valid"], auth["publishable_key_set"]) == (True, True, True)
+    assert auth["env_seen"]["'SUPABASE_URL'"] == "set"
     assert "sb_publishable_test" not in str(body)
