@@ -137,21 +137,21 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
 </section>
 
 <section class="sprint" data-sprint="4">
- <div class="sprint-header"><h3>Sprint 4 — Unified Admin Experience & Engineering Quality</h3><span class="status">Not Started</span></div>
+ <div class="sprint-header"><h3>Sprint 4 — Unified Admin Experience & Engineering Quality</h3><span class="status">In Progress</span></div>
  <p>Build a polished, accessible admin experience and strengthen the application architecture without breaking existing capabilities.</p>
  <div class="goal"><strong>Single sprint goal</strong><p>Deliver a secure, maintainable, responsive AutoMate AI experience where staff can manage website and WhatsApp conversations from one admin dashboard.</p></div>
  <strong>Tasks & deliverables</strong><div class="task-list">
-  <div class="task"><input type="checkbox" id="s4t1"><label for="s4t1">Audit current frontend, backend and application architecture<small>Map routes, components, APIs, data flows, auth and existing behavior before changing code.</small></label></div>
-  <div class="task"><input type="checkbox" id="s4t2"><label for="s4t2">Install Shadcn Claude theme using the supplied Tweakcn command<small>pnpm dlx shadcn@latest add https://tweakcn.com/r/themes/claude.json</small></label></div>
-  <div class="task"><input type="checkbox" id="s4t3"><label for="s4t3">Establish theme tokens and dark/light mode<small>Use the supplied OKLCH CSS variables; verify contrast and persistence across the app.</small></label></div>
-  <div class="task"><input type="checkbox" id="s4t4"><label for="s4t4">Redesign the admin shell and navigation with Shadcn UI<small>Consistent sidebar, page hierarchy, responsive layouts and reusable components.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t1" checked><label for="s4t1">Audit current frontend, backend and application architecture<small>Map routes, components, APIs, data flows, auth and existing behavior before changing code.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t2" checked><label for="s4t2">Install Shadcn Claude theme using the supplied Tweakcn command<small>pnpm dlx shadcn@latest add https://tweakcn.com/r/themes/claude.json</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t3" checked><label for="s4t3">Establish theme tokens and dark/light mode<small>Use the supplied OKLCH CSS variables; verify contrast and persistence across the app.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t4" checked><label for="s4t4">Redesign the admin shell and navigation with Shadcn UI<small>Consistent sidebar, page hierarchy, responsive layouts and reusable components.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t5"><label for="s4t5">Redesign dashboard, inventory, test-drive and knowledge-base screens<small>Improve information hierarchy, tables, forms, filters and empty/loading/error states.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t6"><label for="s4t6">Build unified conversations inbox for website and WhatsApp<small>Channel indicators, search/filter, conversation list, message timeline and customer context.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t7"><label for="s4t7">Implement dashboard-based human replies for both channels<small>Admin replies from one UI; backend routes the message to the originating channel.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t8"><label for="s4t8">Implement human handover lifecycle and agent controls<small>Claim/assign, AI pause during human handling, resolve and explicitly resume AI.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t9"><label for="s4t9">Audit and strengthen authentication and authorization<small>Protected routes/APIs, secure sessions, role/permission checks and safe admin account flows.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t10"><label for="s4t10">Refactor frontend and backend code incrementally<small>Separate UI, API clients, hooks, services and domain logic; remove duplication without behavior regressions.</small></label></div>
-  <div class="task"><input type="checkbox" id="s4t11"><label for="s4t11">Introduce React Context API for suitable shared state<small>Evaluate and implement contexts such as auth/theme; avoid putting all local state into global context.</small></label></div>
+  <div class="task"><input type="checkbox" id="s4t11" checked><label for="s4t11">Introduce React Context API for suitable shared state<small>Evaluate and implement contexts such as auth/theme; avoid putting all local state into global context.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t12"><label for="s4t12">Apply HCI, usability and accessibility principles<small>Learnability, consistency, readability, feedback, error prevention, keyboard access and responsive usability.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t13"><label for="s4t13">Run regression, integration, security and responsive UI tests<small>Protect existing chat, agent tools, RAG, inventory, bookings, WhatsApp and admin workflows.</small></label></div>
   <div class="task"><input type="checkbox" id="s4t14"><label for="s4t14">Deploy, document and verify Sprint 4 acceptance criteria<small>Production build, deployment smoke tests, architecture notes and updated project tracker.</small></label></div>
@@ -182,7 +182,7 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
  <button class="secondary" onclick="window.print()">Print tracker</button>
  <button class="danger" onclick="resetProgress()">Reset saved changes</button>
 </div>
-<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is planned and not started.</p>
+<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is in progress: only tasks verified so far are ticked; inbox, auth hardening and redesign tasks wait for a live signed-in check.</p>
 <footer>AutoMate AI · Project Tracker · Version 2.0<br>Checkbox progress is saved locally in this browser.</footer>
 </div>
 <script>
