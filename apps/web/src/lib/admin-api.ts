@@ -12,6 +12,16 @@ export interface AdminSession {
   refresh_token: string;
   expires_at: number | null;
   email: string;
+  /** owner > admin > agent; the backend enforces it on every request. */
+  role?: AdminRole;
+}
+
+export type AdminRole = "agent" | "admin" | "owner";
+const ROLE_RANK: Record<AdminRole, number> = { agent: 0, admin: 1, owner: 2 };
+
+/** UI convenience only (hides controls); the backend is what enforces permissions. */
+export function roleAtLeast(role: AdminRole | undefined, minimum: AdminRole): boolean {
+  return ROLE_RANK[role ?? "agent"] >= ROLE_RANK[minimum];
 }
 
 export function getAdminSession(): AdminSession | null {
@@ -55,8 +65,29 @@ export async function adminLogin(email: string, password: string): Promise<Admin
   return session;
 }
 
-export function adminLogout(): void {
+/** Emails a reset link. The answer is the same whether or not the account exists. */
+export function requestPasswordReset(email: string): Promise<{ status: string }> {
+  return request("/api/admin/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+/** Sets a new password with the token from the reset email. */
+export function resetPassword(accessToken: string, password: string): Promise<void> {
+  return request("/api/admin/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ access_token: accessToken, password }),
+  });
+}
+
+/** Ends the session: the backend revokes it at Supabase (best effort), then the local copy is cleared. */
+export async function adminSignOut(): Promise<void> {
+  const current = getAdminSession();
   storeAdminSession(null);
+  if (!current) return;
+  try {
+    await request<void>("/api/admin/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${current.access_token}` } });
+  } catch {
+    // The token also expires on its own; signing out locally always succeeds.
+  }
 }
 
 let refreshing: Promise<AdminSession | null> | null = null;
@@ -109,7 +140,7 @@ export async function adminRequest<T>(path: string, init: RequestInit = {}): Pro
 
 export type Availability = "available" | "reserved" | "sold";
 export type TestDriveStatus = "new" | "contacted" | "confirmed" | "completed" | "cancelled";
-export type ConversationStatus = "active" | "handover" | "closed";
+export type ConversationStatus = "active" | "handover" | "human" | "closed";
 
 export interface Vehicle {
   id: string;
@@ -159,21 +190,63 @@ export interface ConversationSummary {
   status: ConversationStatus;
   handover_reason: string | null;
   handover_requested_at: string | null;
+  assigned_to: string | null;
+  assigned_email: string | null;
+  assigned_at: string | null;
   message_count: number;
   last_message: string | null;
+  last_message_role: "user" | "assistant" | null;
+  /** Waiting for a person and the customer wrote last. */
+  awaiting_reply: boolean;
   created_at: string;
   updated_at: string;
 }
 
+export interface AdminMessage {
+  id: string;
+  role: "user" | "assistant";
+  sender: "customer" | "ai" | "human";
+  content: string;
+  created_at: string;
+  metadata: {
+    tools?: { tool: string; ok: boolean }[];
+    provider?: string;
+    sender?: "human";
+    admin_email?: string;
+    /** website: delivered; whatsapp: sent or failed when an admin message was handed to Meta. */
+    delivery?: string;
+    delivery_error?: string;
+    whatsapp_delivery?: string;
+    whatsapp_error?: string;
+  };
+  attachments?: MessageAttachment[];
+}
+
+export interface ConversationEvent {
+  id: string;
+  type: string;
+  actor_email: string | null;
+  detail: string | null;
+  created_at: string;
+}
+
 export interface ConversationDetail extends Omit<ConversationSummary, "message_count" | "last_message"> {
-  messages: {
-    id: string;
-    role: "user" | "assistant";
-    content: string;
-    created_at: string;
-    metadata: { tools?: { tool: string; ok: boolean }[]; provider?: string; whatsapp_delivery?: string };
-    attachments?: MessageAttachment[];
-  }[];
+  resolved_at: string | null;
+  messages: AdminMessage[];
+  events: ConversationEvent[];
+}
+
+export interface TeamMember {
+  user_id: string;
+  email: string;
+  role: AdminRole;
+}
+
+export interface ConversationFilters {
+  channel?: string;
+  status?: string;
+  assigned?: "me" | "unassigned";
+  q?: string;
 }
 
 export interface KnowledgeDocument {
@@ -220,13 +293,30 @@ export const adminApi = {
   updateTestDrive: (id: string, data: { status?: TestDriveStatus; admin_notes?: string | null }) =>
     adminRequest<TestDrive>(`/api/admin/test-drives/${id}`, { method: "PATCH", body: json(data) }),
 
-  listConversations: (filters: { channel?: string; status?: string }) => {
+  listConversations: (filters: ConversationFilters) => {
     const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]);
     return adminRequest<ConversationSummary[]>(`/api/admin/conversations?${params}`);
   },
   getConversation: (id: string) => adminRequest<ConversationDetail>(`/api/admin/conversations/${id}`),
-  setConversationStatus: (id: string, status: ConversationStatus) =>
-    adminRequest<ConversationSummary>(`/api/admin/conversations/${id}`, { method: "PATCH", body: json({ status }) }),
+  team: () => adminRequest<TeamMember[]>("/api/admin/team"),
+  claimConversation: (id: string, takeover = false) =>
+    adminRequest<ConversationSummary>(`/api/admin/conversations/${id}/claim`, { method: "POST", body: json({ takeover }) }),
+  releaseConversation: (id: string) =>
+    adminRequest<ConversationSummary>(`/api/admin/conversations/${id}/release`, { method: "POST" }),
+  assignConversation: (id: string, adminId: string) =>
+    adminRequest<ConversationSummary>(`/api/admin/conversations/${id}/assign`, { method: "POST", body: json({ admin_id: adminId }) }),
+  resolveConversation: (id: string, note?: string) =>
+    adminRequest<ConversationSummary>(`/api/admin/conversations/${id}/resolve`, { method: "POST", body: json({ note: note || null }) }),
+  resumeAi: (id: string) =>
+    adminRequest<ConversationSummary>(`/api/admin/conversations/${id}/resume-ai`, { method: "POST" }),
+  /** `clientMessageId` makes a send idempotent: repeating it never delivers the message twice. */
+  sendReply: (id: string, message: string, clientMessageId: string) =>
+    adminRequest<AdminMessage>(`/api/admin/conversations/${id}/messages`, {
+      method: "POST",
+      body: json({ message, client_message_id: clientMessageId }),
+    }),
+  retryReply: (id: string, messageId: string) =>
+    adminRequest<AdminMessage>(`/api/admin/conversations/${id}/messages/${messageId}/retry`, { method: "POST" }),
 
   listDocuments: () => adminRequest<KnowledgeDocument[]>("/api/admin/documents"),
   uploadDocument: (file: File, title: string) => {

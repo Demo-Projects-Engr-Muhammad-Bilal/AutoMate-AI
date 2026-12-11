@@ -122,6 +122,67 @@ def refresh_session(refresh_token: str) -> dict:
     return _token_request("refresh_token", {"refresh_token": refresh_token})
 
 
+def request_password_recovery(email: str) -> None:
+    """Ask Supabase to email a recovery link. The caller never learns whether the account exists."""
+    base, key = _require_config()
+    redirect = f"{get_settings().frontend_origin}/admin/reset-password"
+    try:
+        response = httpx.post(
+            f"{base}/auth/v1/recover", params={"redirect_to": redirect}, json={"email": email},
+            headers={"apikey": key, "Content-Type": "application/json"}, timeout=15,
+        )
+    except httpx.HTTPError as exc:
+        raise ExternalServiceError("The sign-in service is unreachable. Please try again.") from exc
+    if response.status_code == 429:
+        raise RateLimitedError("Too many reset emails were requested. Please wait a few minutes.")
+    if response.status_code >= 500:
+        logger.error("Supabase recover failed status=%s", response.status_code)
+        raise ExternalServiceError("The sign-in service failed. Please try again.")
+    # 4xx (unknown email, etc.) is deliberately treated like success.
+
+
+def set_new_password(verifier: "TokenVerifier", recovery_token: str, password: str) -> None:
+    """Set the password with the one-time token from the recovery email (it only works for its own user)."""
+    verifier.verify(recovery_token)  # a valid, unexpired Supabase token
+    base, key = _require_config()
+    try:
+        response = httpx.put(
+            f"{base}/auth/v1/user", json={"password": password},
+            headers={"apikey": key, "Authorization": f"Bearer {recovery_token}"}, timeout=15,
+        )
+    except httpx.HTTPError as exc:
+        raise ExternalServiceError("The sign-in service is unreachable. Please try again.") from exc
+    if response.status_code in (400, 401, 403, 422):
+        message = "The reset link is no longer valid. Request a new one."
+        try:
+            detail = (response.json().get("msg") or "")[:200]
+        except ValueError:
+            detail = ""
+        if response.status_code in (400, 422) and detail and "password" in detail.lower():
+            message = detail  # e.g. too short or too weak: safe to show
+        raise AuthenticationError(message)
+    if response.status_code >= 300:
+        logger.error("Supabase password update failed status=%s", response.status_code)
+        raise ExternalServiceError("The password could not be changed. Please try again.")
+
+
+def revoke_session(access_token: str) -> bool:
+    """Sign out at Supabase so the refresh token stops working. Best effort: a failure is logged,
+    never raised, because the browser discards its tokens either way."""
+    base, key = _require_config()
+    try:
+        response = httpx.post(
+            f"{base}/auth/v1/logout", params={"scope": "local"},
+            headers={"apikey": key, "Authorization": f"Bearer {access_token}"}, timeout=10,
+        )
+    except httpx.HTTPError:
+        logger.warning("Supabase sign-out request failed (network)")
+        return False
+    if response.status_code >= 300:
+        logger.warning("Supabase sign-out returned status=%s", response.status_code)
+    return response.status_code < 300
+
+
 # ---------- login throttling ---------------------------------------------------------------
 
 class LoginLimiter:

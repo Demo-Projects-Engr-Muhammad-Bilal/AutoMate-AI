@@ -15,11 +15,21 @@ class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=2000)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class ResetPasswordRequest(BaseModel):
+    access_token: str = Field(min_length=20, max_length=4000)
+    password: str = Field(min_length=10, max_length=200)
+
+
 class SessionOut(BaseModel):
     access_token: str
     refresh_token: str
     expires_at: int | None = None
     email: str
+    role: str = "agent"
 
 
 class AdminMe(BaseModel):

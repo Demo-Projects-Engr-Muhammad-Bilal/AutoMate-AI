@@ -10,10 +10,10 @@ function Stat({ label, value, href, highlight }: { label: string; value: number;
   return (
     <Link
       href={href}
-      className={`rounded-xl bg-white p-4 ring-1 ring-stone-200 transition hover:ring-stone-400 ${highlight ? "ring-red-300" : ""}`}
+      className={`rounded-xl bg-card p-4 ring-1 ring-border transition hover:ring-ring ${highlight ? "ring-danger/30" : ""}`}
     >
-      <p className="text-xs text-stone-500">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold ${highlight ? "text-red-700" : ""}`}>{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={`mt-1 text-2xl font-semibold ${highlight ? "text-danger" : ""}`}>{value}</p>
     </Link>
   );
 }
@@ -30,11 +30,11 @@ export default function AdminOverviewPage() {
       <PageHeader title="Overview" description="What needs attention in the showroom today." />
       <ErrorNote message={error} />
       {loading && !data ? (
-        <p className="text-sm text-stone-500">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <div className="space-y-6">
           <section>
-            <h2 className="mb-2 text-sm font-medium text-stone-700">Needs attention</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Needs attention</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label="New test-drive requests" value={t.new ?? 0} href="/admin/test-drives" highlight={(t.new ?? 0) > 0} />
               <Stat label="Customers waiting for a human" value={c.handover ?? 0} href="/admin/conversations" highlight={(c.handover ?? 0) > 0} />
@@ -43,7 +43,7 @@ export default function AdminOverviewPage() {
             </div>
           </section>
           <section>
-            <h2 className="mb-2 text-sm font-medium text-stone-700">Inventory</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Inventory</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <Stat label="Active listings" value={v.active ?? 0} href="/admin/vehicles" />
               <Stat label="Available" value={v.available ?? 0} href="/admin/vehicles" />
@@ -53,7 +53,7 @@ export default function AdminOverviewPage() {
             </div>
           </section>
           <section>
-            <h2 className="mb-2 text-sm font-medium text-stone-700">Activity</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Activity</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <Stat label="Conversations" value={c.total ?? 0} href="/admin/conversations" />
               <Stat label="Website" value={c.website ?? 0} href="/admin/conversations" />

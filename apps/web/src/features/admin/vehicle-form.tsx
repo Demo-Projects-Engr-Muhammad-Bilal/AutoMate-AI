@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Vehicle, VehicleInput } from "@/lib/admin-api";
 import { ImageUploader } from "@/features/admin/image-uploader";
@@ -80,44 +82,44 @@ export function VehicleForm({
 
   const v = initial;
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-stone-200 sm:grid-cols-2 lg:grid-cols-4">
+    <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4">
       <h2 className="text-base font-semibold sm:col-span-2 lg:col-span-4">{v ? `Edit ${v.make} ${v.model}` : "Add a vehicle"}</h2>
-      <Label>Make *<Input name="make" required maxLength={60} defaultValue={v?.make} /></Label>
-      <Label>Model *<Input name="model" required maxLength={60} defaultValue={v?.model} /></Label>
-      <Label>Variant<Input name="variant" maxLength={80} defaultValue={v?.variant ?? ""} /></Label>
-      <Label>Model year *<Input name="model_year" type="number" required min={1950} max={2100} defaultValue={v?.model_year} /></Label>
-      <Label>Price *<Input name="price" type="number" required min={0} step="0.01" defaultValue={v ? Number(v.price) : undefined} /></Label>
-      <Label>Currency *<Input name="currency" required pattern="[A-Za-z]{3}" maxLength={3} defaultValue={v?.currency ?? "PKR"} /></Label>
-      <Label>Transmission *
-        <Select name="transmission" required defaultValue={v?.transmission ?? "automatic"}>
+      <Field>Make *<Input name="make" required maxLength={60} defaultValue={v?.make} /></Field>
+      <Field>Model *<Input name="model" required maxLength={60} defaultValue={v?.model} /></Field>
+      <Field>Variant<Input name="variant" maxLength={80} defaultValue={v?.variant ?? ""} /></Field>
+      <Field>Model year *<Input name="model_year" type="number" required min={1950} max={2100} defaultValue={v?.model_year} /></Field>
+      <Field>Price *<Input name="price" type="number" required min={0} step="0.01" defaultValue={v ? Number(v.price) : undefined} /></Field>
+      <Field>Currency *<Input name="currency" required pattern="[A-Za-z]{3}" maxLength={3} defaultValue={v?.currency ?? "PKR"} /></Field>
+      <Field>Transmission *
+        <NativeSelect name="transmission" required defaultValue={v?.transmission ?? "automatic"}>
           {TRANSMISSIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </Select>
-      </Label>
-      <Label>Fuel *
-        <Select name="fuel_type" required defaultValue={v?.fuel_type ?? "petrol"}>
+        </NativeSelect>
+      </Field>
+      <Field>Fuel *
+        <NativeSelect name="fuel_type" required defaultValue={v?.fuel_type ?? "petrol"}>
           {FUELS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </Select>
-      </Label>
-      <Label>Condition *
-        <Select name="condition" required defaultValue={v?.condition ?? "used"}>
+        </NativeSelect>
+      </Field>
+      <Field>Condition *
+        <NativeSelect name="condition" required defaultValue={v?.condition ?? "used"}>
           {CONDITIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </Select>
-      </Label>
-      <Label>Availability *
-        <Select name="availability" required defaultValue={v?.availability ?? "available"}>
+        </NativeSelect>
+      </Field>
+      <Field>Availability *
+        <NativeSelect name="availability" required defaultValue={v?.availability ?? "available"}>
           {AVAILABILITY.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </Select>
-      </Label>
-      <Label>Mileage (km)<Input name="mileage_km" type="number" min={0} defaultValue={v?.mileage_km ?? 0} /></Label>
-      <Label>Body type<Input name="body_type" maxLength={30} placeholder="SUV, Sedan…" defaultValue={v?.body_type ?? ""} /></Label>
-      <Label>Colour<Input name="color" maxLength={40} defaultValue={v?.color ?? ""} /></Label>
-      <Label className="sm:col-span-2 lg:col-span-3">Description
+        </NativeSelect>
+      </Field>
+      <Field>Mileage (km)<Input name="mileage_km" type="number" min={0} defaultValue={v?.mileage_km ?? 0} /></Field>
+      <Field>Body type<Input name="body_type" maxLength={30} placeholder="SUV, Sedan…" defaultValue={v?.body_type ?? ""} /></Field>
+      <Field>Colour<Input name="color" maxLength={40} defaultValue={v?.color ?? ""} /></Field>
+      <Field className="sm:col-span-2 lg:col-span-3">Description
         <Textarea name="description" maxLength={5000} rows={3} defaultValue={v?.description ?? ""} />
-      </Label>
-      <Label className="sm:col-span-2">Specifications (one &quot;Name: value&quot; per line)
+      </Field>
+      <Field className="sm:col-span-2">Specifications (one &quot;Name: value&quot; per line)
         <Textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={4} placeholder={"Engine: 1.6L\nSeats: 5"} />
-      </Label>
-      <div className="grid gap-1 text-xs font-medium text-stone-600 sm:col-span-2">
+      </Field>
+      <div className="grid gap-1 text-xs font-medium text-muted-foreground sm:col-span-2">
         Images
         <ImageUploader images={images} onChange={setImages} onBusyChange={setUploading} />
       </div>

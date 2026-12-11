@@ -65,3 +65,17 @@ export function useAdminData<T>(load: () => Promise<T>, key = "") {
 
   return { data, error, loading, reload, mutate, setError };
 }
+
+/** Calls `callback` every `ms` while the tab is visible (live inbox updates without websockets). */
+export function usePolling(callback: () => void, ms: number): void {
+  const ref = useRef(callback);
+  useEffect(() => {
+    ref.current = callback;
+  });
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "hidden") ref.current();
+    }, ms);
+    return () => clearInterval(timer);
+  }, [ms]);
+}

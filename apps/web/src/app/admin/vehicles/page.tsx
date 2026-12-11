@@ -5,8 +5,10 @@ import { Plus, Search } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
-import { ErrorNote, PageHeader } from "@/features/admin/admin-shell";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { EmptyState, ErrorNote, LoadingRows, PageHeader } from "@/features/admin/admin-shell";
+import { useAuth } from "@/features/admin/auth-context";
 import { STATUS_TONE, formatPrice, label } from "@/features/admin/format";
 import { useAdminData } from "@/features/admin/use-admin-data";
 import { VehicleForm } from "@/features/admin/vehicle-form";
@@ -16,6 +18,8 @@ export default function VehiclesPage() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
+  const { can } = useAuth();
+  const canEdit = can("admin"); // agents can look, the backend refuses their edits
   const { data, error, loading, mutate } = useAdminData(() => adminApi.listVehicles(search), search);
 
   function onSearch(event: FormEvent) {
@@ -29,9 +33,11 @@ export default function VehiclesPage() {
         title="Vehicles"
         description="The assistant only quotes prices and availability from this list."
         actions={
-          <Button onClick={() => setEditing("new")}>
-            <Plus aria-hidden /> Add vehicle
-          </Button>
+          canEdit && (
+            <Button onClick={() => setEditing("new")}>
+              <Plus aria-hidden /> Add vehicle
+            </Button>
+          )
         }
       />
       <ErrorNote message={error} />
@@ -53,9 +59,9 @@ export default function VehiclesPage() {
           <Search aria-hidden /> Search
         </Button>
       </form>
-      <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-stone-200">
+      <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-border">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-stone-200 text-xs text-stone-500">
+          <thead className="border-b border-border text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Vehicle</th>
               <th className="px-3 py-2 font-medium">Price</th>
@@ -67,23 +73,24 @@ export default function VehiclesPage() {
           </thead>
           <tbody>
             {loading && !data && (
-              <tr><td colSpan={6} className="px-3 py-6 text-stone-500">Loading…</td></tr>
+              <tr><td colSpan={6}><LoadingRows /></td></tr>
             )}
             {data?.length === 0 && (
-              <tr><td colSpan={6} className="px-3 py-6 text-stone-500">No vehicles yet. Add the showroom&apos;s real inventory to let the assistant answer about it.</td></tr>
+              <tr><td colSpan={6}><EmptyState title="No vehicles found" description="Add the showroom's real inventory so the assistant can answer about it." /></td></tr>
             )}
             {data?.map((v) => (
-              <tr key={v.id} className={`border-b border-stone-100 last:border-0 ${v.is_active ? "" : "opacity-60"}`}>
+              <tr key={v.id} className={`border-b border-border last:border-0 ${v.is_active ? "" : "opacity-60"}`}>
                 <td className="px-3 py-2">
                   <p className="font-medium">{v.model_year} {v.make} {v.model}</p>
-                  <p className="text-xs text-stone-500">{[v.variant, v.color, v.body_type].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-muted-foreground">{[v.variant, v.color, v.body_type].filter(Boolean).join(" · ")}</p>
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">{formatPrice(v.price, v.currency)}</td>
-                <td className="px-3 py-2 text-xs text-stone-600">
+                <td className="px-3 py-2 text-xs text-muted-foreground">
                   {label(v.condition)} · {label(v.transmission)} · {label(v.fuel_type)} · {v.mileage_km.toLocaleString()} km
                 </td>
                 <td className="px-3 py-2">
-                  <Select
+                  <NativeSelect
+                    disabled={!canEdit}
                     aria-label={`Availability of ${v.make} ${v.model}`}
                     value={v.availability}
                     className="h-8 w-32"
@@ -92,14 +99,14 @@ export default function VehiclesPage() {
                     <option value="available">Available</option>
                     <option value="reserved">Reserved</option>
                     <option value="sold">Sold</option>
-                  </Select>
+                  </NativeSelect>
                 </td>
                 <td className="px-3 py-2">
                   {v.is_active ? <Badge tone={STATUS_TONE[v.availability]}>Active</Badge> : <Badge>Deactivated</Badge>}
                 </td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <Button variant="ghost" size="sm" onClick={() => setEditing(v)}>Edit</Button>
-                  {v.is_active ? (
+                  {canEdit && <Button variant="ghost" size="sm" onClick={() => setEditing(v)}>Edit</Button>}
+                  {!canEdit ? null : v.is_active ? (
                     <Button
                       variant="ghost"
                       size="sm"

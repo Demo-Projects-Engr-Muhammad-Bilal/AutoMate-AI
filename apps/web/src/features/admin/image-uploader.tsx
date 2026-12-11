@@ -60,19 +60,19 @@ export function ImageUploader({
         {images.map((url, i) => (
           <div key={url} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`Vehicle image ${i + 1}`} className="size-20 rounded-lg object-cover ring-1 ring-stone-200" />
+            <img src={url} alt={`Vehicle image ${i + 1}`} className="size-20 rounded-lg object-cover ring-1 ring-border" />
             <button
               type="button"
               aria-label={`Remove image ${i + 1}`}
               onClick={() => onChange(images.filter((u) => u !== url))}
-              className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-stone-900 text-white"
+              className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground"
             >
               <X className="size-3" aria-hidden />
             </button>
           </div>
         ))}
         {uploading > 0 && (
-          <div className="grid size-20 place-items-center rounded-lg bg-stone-100 text-xs text-stone-500">Uploading {uploading}…</div>
+          <div className="grid size-20 place-items-center rounded-lg bg-muted text-xs text-muted-foreground">Uploading {uploading}…</div>
         )}
       </div>
       <input
@@ -89,9 +89,9 @@ export function ImageUploader({
           onClick={() => input.current?.click()}>
           <ImagePlus aria-hidden /> Add images
         </Button>
-        <span className="ml-2 text-xs text-stone-500">JPEG, PNG or WebP, up to 5 MB each, max {MAX_IMAGES}.</span>
+        <span className="ml-2 text-xs text-muted-foreground">JPEG, PNG or WebP, up to 5 MB each, max {MAX_IMAGES}.</span>
       </div>
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     </div>
   );
 }

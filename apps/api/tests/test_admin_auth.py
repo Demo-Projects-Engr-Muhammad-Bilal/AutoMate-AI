@@ -104,3 +104,56 @@ def test_admin_features_report_missing_configuration(monkeypatch):
     monkeypatch.setattr(auth_svc, "get_settings", lambda: Settings(supabase_url=None, supabase_publishable_key=None))
     with pytest.raises(ServiceNotConfiguredError):
         auth_svc.password_login("a@b.co", "x")
+
+
+def test_logout_revokes_the_supabase_session_and_never_fails(client, monkeypatch):
+    calls = []
+
+    class Resp:
+        status_code = 204
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs["headers"].get("Authorization")))
+        return Resp()
+
+    monkeypatch.setattr("app.services.auth.httpx.post", fake_post)
+    res = client.post("/api/admin/auth/logout", headers={"Authorization": "Bearer abc.def.ghi"})
+    assert res.status_code == 204
+    assert calls == [("https://test-project.supabase.co/auth/v1/logout", "Bearer abc.def.ghi")]
+    assert client.post("/api/admin/auth/logout").status_code == 204  # nothing to revoke is fine too
+
+
+def test_forgot_password_does_not_reveal_whether_the_account_exists(client, monkeypatch):
+    seen = []
+
+    class Resp:
+        def __init__(self, code):
+            self.status_code = code
+
+    def fake_post(url, **kwargs):
+        seen.append((url, kwargs["params"]["redirect_to"], kwargs["json"]["email"]))
+        return Resp(200 if "known" in kwargs["json"]["email"] else 422)
+
+    monkeypatch.setattr("app.services.auth.httpx.post", fake_post)
+    known = client.post("/api/admin/auth/forgot-password", json={"email": "known@example.com"})
+    unknown = client.post("/api/admin/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert known.status_code == unknown.status_code == 202 and known.json() == unknown.json()
+    assert seen[0][1].endswith("/admin/reset-password")
+    assert client.post("/api/admin/auth/forgot-password", json={"email": "not-an-email"}).status_code == 422
+
+
+def test_reset_password_needs_a_valid_token_and_a_long_enough_password(client, admin_id, monkeypatch):
+    from tests.conftest import make_token
+
+    calls = []
+
+    class Resp:
+        status_code = 200
+
+    monkeypatch.setattr("app.services.auth.httpx.put", lambda url, **kw: calls.append((url, kw["headers"]["Authorization"])) or Resp())
+    token = make_token(admin_id)
+    ok = client.post("/api/admin/auth/reset-password", json={"access_token": token, "password": "a-long-new-password"})
+    assert ok.status_code == 204 and calls == [("https://test-project.supabase.co/auth/v1/user", f"Bearer {token}")]
+    assert client.post("/api/admin/auth/reset-password", json={"access_token": token, "password": "short"}).status_code == 422
+    forged = client.post("/api/admin/auth/reset-password", json={"access_token": "x" * 30 + ".y.z", "password": "a-long-new-password"})
+    assert forged.status_code == 401 and len(calls) == 1  # Supabase is never called with an invalid token

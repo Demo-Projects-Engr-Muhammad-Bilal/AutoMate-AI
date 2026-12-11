@@ -131,6 +131,12 @@ class Settings(BaseSettings):
         return self.supabase_url.rstrip("/") if self.supabase_url else None
 
     @property
+    def frontend_origin(self) -> str:
+        """Where the website runs: the first allowed CORS origin (used for password-recovery links)."""
+        origins = self.cors_origin_list
+        return next((o for o in origins if o != "*"), "http://localhost:3000")
+
+    @property
     def cors_origin_list(self) -> list[str]:
         # Browsers send Origin without a trailing slash, so "https://x.vercel.app/" would never match.
         return [origin.strip().rstrip("/") for origin in self.cors_origins.split(",") if origin.strip()]

@@ -16,7 +16,9 @@ from app.models.knowledge import KnowledgeDocument
 from app.schemas.admin import (
     AdminMe,
     DocumentOut,
+    ForgotPasswordRequest,
     LoginRequest,
+    ResetPasswordRequest,
     Overview,
     RefreshRequest,
     SessionOut,
@@ -46,6 +48,7 @@ def _session_out(db, tokens: dict, verifier) -> SessionOut:
         refresh_token=tokens["refresh_token"],
         expires_at=tokens.get("expires_at"),
         email=principal.email,
+        role=principal.role,
     )
 
 
@@ -65,6 +68,34 @@ def login(payload: LoginRequest, request: Request, db: DbSession,
 def refresh(payload: RefreshRequest, db: DbSession,
             verifier: Annotated[auth_svc.TokenVerifier, Depends(auth_svc.get_token_verifier)]) -> SessionOut:
     return _session_out(db, auth_svc.refresh_session(payload.refresh_token), verifier)
+
+
+@router.post("/auth/forgot-password", status_code=202)
+def forgot_password(payload: ForgotPasswordRequest, request: Request) -> dict:
+    """Email a recovery link. The answer is identical for known and unknown emails."""
+    email = payload.email.strip().lower()
+    auth_svc.login_limiter.check(f"recover-ip:{client_ip(request)}", f"recover-email:{email}")
+    auth_svc.request_password_recovery(email)
+    return {"status": "If that email belongs to an admin account, a reset link has been sent."}
+
+
+@router.post("/auth/reset-password", status_code=204)
+def reset_password(payload: ResetPasswordRequest, request: Request,
+                   verifier: Annotated[auth_svc.TokenVerifier, Depends(auth_svc.get_token_verifier)]) -> Response:
+    """Set a new password using the token from the recovery email."""
+    auth_svc.login_limiter.check(f"reset-ip:{client_ip(request)}")
+    auth_svc.set_new_password(verifier, payload.access_token, payload.password)
+    return Response(status_code=204)
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(request: Request) -> Response:
+    """Revoke the caller's Supabase session. Needs only a bearer token (an expired one is simply ignored)."""
+    header = request.headers.get("Authorization", "")
+    token = header.partition(" ")[2].strip()
+    if token:
+        auth_svc.revoke_session(token)
+    return Response(status_code=204)
 
 
 @router.get("/me", response_model=AdminMe)
