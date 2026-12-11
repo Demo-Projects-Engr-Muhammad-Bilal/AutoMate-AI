@@ -5,7 +5,7 @@ import { ArrowUp, CarFront, RotateCcw, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiError, getConversation, sendChatMessage, type ChatMessage } from "@/lib/api";
+import { ApiError, getConversation, sendChatMessage, warmUpBackend, type ChatMessage } from "@/lib/api";
 import { getSessionId, getStoredConversationId, storeConversationId } from "@/lib/chat-session";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,7 @@ const SUGGESTIONS = [
 ];
 
 const MAX_LENGTH = 2000;
+const SLOW_HINT_MS = 8_000;
 
 type PendingMessage = ChatMessage & { failed?: boolean };
 
@@ -25,6 +26,7 @@ export function ChatWindow() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastFailed, setLastFailed] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
   const conversationId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -33,7 +35,10 @@ export function ChatWindow() {
   useEffect(() => {
     sessionId.current = getSessionId();
     const stored = getStoredConversationId();
-    if (!stored) return;
+    if (!stored) {
+      warmUpBackend(); // nothing to restore: still wake the backend before the first message
+      return;
+    }
     conversationId.current = stored;
     getConversation(stored, sessionId.current)
       .then((conv) => setMessages(conv.messages))
@@ -51,12 +56,20 @@ export function ChatWindow() {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
 
+  // Explain long waits (backend waking up after being idle).
+  useEffect(() => {
+    if (!sending) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_HINT_MS);
+    return () => clearTimeout(timer);
+  }, [sending]);
+
   const send = useCallback(
     async (text: string, retrying = false) => {
       const message = text.trim();
       if (!message || sending) return;
       setError(null);
       setLastFailed(null);
+      setSlow(false);
       setSending(true);
       if (!retrying) {
         setMessages((prev) => [
@@ -189,7 +202,7 @@ export function ChatWindow() {
         ))}
 
         {sending && (
-          <div className="flex justify-start" aria-label="Assistant is typing">
+          <div className="flex flex-col items-start gap-1.5" aria-label="Assistant is typing">
             <div className="flex gap-1 rounded-2xl rounded-bl-md bg-stone-100 px-4 py-3.5">
               {[0, 150, 300].map((delay) => (
                 <span
@@ -199,6 +212,11 @@ export function ChatWindow() {
                 />
               ))}
             </div>
+            {slow && sending && (
+              <p className="px-1 text-xs text-stone-500">
+                The assistant is starting up. This can take up to a minute the first time.
+              </p>
+            )}
           </div>
         )}
         <div ref={bottomRef} />

@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { ChatWindow } from "./chat-window";
 
@@ -15,12 +15,26 @@ function reply(content: string, conversationId = "11111111-1111-1111-1111-111111
   };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+/** Stubs fetch: /health warm-up pings succeed; every other call goes to `api` (a vi.fn). */
+type FetchHandler = (url: string, init?: RequestInit) => unknown;
+
+function stubFetch(api: Mock<FetchHandler>) {
+  const health = vi.fn<FetchHandler>().mockImplementation(() => jsonResponse(200, { status: "ok" }));
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url.endsWith("/health") ? health(url, init) : api(url, init),
+  );
+  return { api, health };
+}
 
 describe("ChatWindow", () => {
   it("sends a message and shows the assistant reply", async () => {
     const fetchMock = vi.fn().mockImplementation(() => jsonResponse(200, reply("Hello! How can I help?")));
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     const user = userEvent.setup();
     render(<ChatWindow />);
 
@@ -41,7 +55,7 @@ describe("ChatWindow", () => {
 
   it("reuses the conversation id for follow-up messages", async () => {
     const fetchMock = vi.fn().mockImplementation(() => jsonResponse(200, reply("ok")));
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     const user = userEvent.setup();
     render(<ChatWindow />);
 
@@ -58,7 +72,7 @@ describe("ChatWindow", () => {
       .fn()
       .mockImplementationOnce(() => Promise.reject(new TypeError("Failed to fetch")))
       .mockImplementationOnce(() => jsonResponse(200, reply("Back online")));
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     const user = userEvent.setup();
     render(<ChatWindow />);
 
@@ -82,7 +96,7 @@ describe("ChatWindow", () => {
         },
       }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     const user = userEvent.setup();
     render(<ChatWindow />);
 
@@ -105,7 +119,7 @@ describe("ChatWindow", () => {
         ],
       }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     render(<ChatWindow />);
 
     expect(await screen.findByText("Earlier answer")).toBeInTheDocument();
@@ -115,7 +129,7 @@ describe("ChatWindow", () => {
   it("keeps the stored conversation when history cannot be loaded because of an outage", async () => {
     localStorage.setItem("automate-ai.conversation-id", "44444444-4444-4444-4444-444444444444");
     const fetchMock = vi.fn().mockImplementation(() => Promise.reject(new TypeError("Failed to fetch")));
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     render(<ChatWindow />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -124,18 +138,55 @@ describe("ChatWindow", () => {
 
   it("forgets a stored conversation the backend no longer knows", async () => {
     localStorage.setItem("automate-ai.conversation-id", "55555555-5555-5555-5555-555555555555");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(() => jsonResponse(404, { error: { code: "not_found", message: "Conversation not found." } })),
+    stubFetch(
+      vi.fn().mockImplementation(() => jsonResponse(404, { error: { code: "not_found", message: "Conversation not found." } }))
     );
     render(<ChatWindow />);
 
     await waitFor(() => expect(localStorage.getItem("automate-ai.conversation-id")).toBeNull());
   });
 
+  it("wakes the backend on load when there is no conversation to restore", async () => {
+    const { health, api } = stubFetch(vi.fn());
+    render(<ChatWindow />);
+    await waitFor(() => expect(health).toHaveBeenCalledTimes(1));
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("does not ping /health when restoring a conversation (the restore call wakes it)", async () => {
+    localStorage.setItem("automate-ai.conversation-id", "66666666-6666-6666-6666-666666666666");
+    const { health, api } = stubFetch(
+      vi.fn().mockImplementation(() => jsonResponse(200, { id: "x", channel: "website", created_at: "", messages: [] })),
+    );
+    render(<ChatWindow />);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    expect(health).not.toHaveBeenCalled();
+  });
+
+  it("explains a slow reply while the backend starts up", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let resolve!: (r: Response) => void;
+    stubFetch(vi.fn().mockImplementation(() => new Promise<Response>((r) => (resolve = r))));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<ChatWindow />);
+
+    await user.type(screen.getByLabelText("Message"), "hello{Enter}");
+    expect(screen.queryByText(/starting up/)).not.toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(8_100);
+    });
+    expect(screen.getByText(/starting up/)).toBeInTheDocument();
+
+    await act(async () => {
+      resolve(await jsonResponse(200, reply("Here now")));
+    });
+    expect(await screen.findByText("Here now")).toBeInTheDocument();
+    expect(screen.queryByText(/starting up/)).not.toBeInTheDocument();
+  });
+
   it("does not send blank messages", async () => {
     const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
     const user = userEvent.setup();
     render(<ChatWindow />);
 

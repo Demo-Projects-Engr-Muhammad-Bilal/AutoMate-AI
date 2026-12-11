@@ -36,7 +36,11 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:800
 const NETWORK_MESSAGE =
   "We couldn't reach the showroom assistant. Check your connection and try again.";
 
-async function request<T>(path: string, init?: RequestInit, timeoutMs = 45_000): Promise<T> {
+// The backend runs on Render's free tier, which sleeps when idle; waking it can take
+// about a minute, so allow 90 s before giving up.
+const REQUEST_TIMEOUT_MS = 90_000;
+
+async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
@@ -78,6 +82,11 @@ export function sendChatMessage(params: {
       conversation_id: params.conversationId ?? null,
     }),
   });
+}
+
+/** Fire-and-forget request that starts waking a sleeping backend while the visitor reads the page. */
+export function warmUpBackend(): void {
+  fetch(`${API_URL}/health`, { method: "GET" }).catch(() => undefined);
 }
 
 export function getConversation(conversationId: string, sessionId: string): Promise<ConversationResponse> {
