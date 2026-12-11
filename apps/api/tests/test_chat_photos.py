@@ -72,3 +72,22 @@ def test_admin_preview_is_plain_text(client, session_id, admin_headers):
     client.post("/api/chat", json={"message": "**bold** hello", "session_id": session_id})
     rows = client.get("/api/admin/conversations", headers=admin_headers).json()
     assert "**" not in rows[0]["last_message"]
+
+
+def test_old_messages_with_photo_links_render_as_a_gallery(client, session_id, db):
+    """Replies saved before the fix had '[View Photo n](url)' links in their text."""
+    from app.models import Conversation, Message
+
+    conv = Conversation(channel="website", customer_ref=session_id)
+    db.add(conv)
+    db.flush()
+    db.add(Message(conversation_id=conv.id, role="user", content="Can u provide me images of this car?", meta={}))
+    db.add(Message(conversation_id=conv.id, role="assistant", meta={"vehicle_refs": {"x": "2019 Toyota Corolla"}},
+                   content="Here are some photos of the 2019 Toyota Corolla:\n\n* [View Photo 1](" + CDN + "1.webp)\n"
+                           "* [View Photo 2](" + CDN + "2.webp)\n\nWould you like a test drive?"))
+    db.commit()
+    msg = client.get(f"/api/conversations/{conv.id}", params={"session_id": session_id}).json()["messages"][1]
+    assert "View Photo" not in msg["content"] and "cloudinary" not in msg["content"]
+    assert msg["content"].endswith("Would you like a test drive?")
+    assert msg["attachments"][0]["title"] == "2019 Toyota Corolla"
+    assert [i["alt"] for i in msg["attachments"][0]["images"]] == ["2019 Toyota Corolla - Photo 1", "2019 Toyota Corolla - Photo 2"]

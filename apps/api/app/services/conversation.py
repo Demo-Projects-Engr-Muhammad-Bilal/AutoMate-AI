@@ -41,6 +41,9 @@ def _model_view(message: Message) -> ChatTurn:
     """Stored text, plus the vehicle ids an earlier reply talked about, so follow-ups such as
     "book the second one" can use the right vehicle_id without another search."""
     content = message.content
+    if message.role == "assistant":
+        # Never show the model photo links from older replies; photos are attachments now.
+        content = strip_image_urls(content) or content
     refs = (message.meta or {}).get("vehicle_refs") if message.role == "assistant" else None
     if refs:
         listed = "; ".join(f"{name} = {vid}" for vid, name in list(refs.items())[:10])

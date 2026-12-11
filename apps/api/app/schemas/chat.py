@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.services.attachments import safe_attachments
+from app.services.attachments import legacy_photo_attachments, safe_attachments, strip_image_urls
 
 
 class ChatRequest(BaseModel):
@@ -47,14 +47,25 @@ class MessageOut(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def attachments_from_meta(cls, data):
-        """Build attachments from a stored message's metadata (re-validated on every read)."""
+        """Build attachments from a stored message's metadata (re-validated on every read).
+
+        Older assistant messages that still contain photo links get those links turned into
+        a gallery and removed from the text, so no message ever shows raw photo URLs."""
         if isinstance(data, dict):
-            if "attachments" not in data and isinstance(data.get("metadata"), dict):
-                data = {**data, "attachments": safe_attachments(data["metadata"].get("attachments"))}
-            return data
-        meta = getattr(data, "meta", None) or {}
-        return {"id": data.id, "role": data.role, "content": data.content, "created_at": data.created_at,
-                "attachments": safe_attachments(meta.get("attachments"))}
+            if "attachments" in data:
+                return data
+            fields, meta = dict(data), data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+        else:
+            meta = getattr(data, "meta", None) or {}
+            fields = {"id": data.id, "role": data.role, "content": data.content, "created_at": data.created_at}
+        attachments = safe_attachments(meta.get("attachments"))
+        if fields.get("role") == "assistant":
+            if not attachments:
+                attachments = legacy_photo_attachments(fields["content"], meta)
+            if attachments:
+                fields["content"] = strip_image_urls(fields["content"]) or "Here are the photos."
+        fields["attachments"] = attachments
+        return fields
 
 
 class ChatResponse(BaseModel):

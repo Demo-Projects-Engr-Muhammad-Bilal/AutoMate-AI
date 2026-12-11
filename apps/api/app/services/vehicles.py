@@ -155,4 +155,5 @@ def vehicle_details(v: Vehicle) -> dict:
         "specifications": v.specifications or {},
         # Photo URLs are not given to the model; show_car_photos attaches them to the reply.
         "photo_count": len(v.images or []),
+        "photos_note": "Call show_car_photos to display these photos in the chat." if v.images else None,
     }

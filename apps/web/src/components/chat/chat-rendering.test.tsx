@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -68,5 +68,12 @@ describe("Vehicle gallery", () => {
     expect(isSafeImageUrl(CDN + "a.jpg")).toBe(true);
     expect(isSafeImageUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeImageUrl("https://res.cloudinary.com.evil.io/a.jpg")).toBe(false);
+  });
+
+  it("shows a placeholder when a photo fails to load", () => {
+    render(<MessageAttachments attachments={[gallery]} />);
+    fireEvent.error(screen.getByRole("img", { name: "2019 Toyota Corolla - Photo 1" }));
+    expect(screen.getByRole("img", { name: "2019 Toyota Corolla - Photo 1 (could not load)" })).toBeInTheDocument();
+    expect(screen.getByText("Photo unavailable")).toBeInTheDocument();
   });
 });

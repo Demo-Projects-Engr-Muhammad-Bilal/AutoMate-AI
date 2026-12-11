@@ -67,6 +67,10 @@ def read_car_txt(path: Path) -> dict[str, str]:
     return fields
 
 
+def _estimate(info: dict[str, str]) -> str:
+    return info.get("Model year", "an unknown year").replace(" (approx., visual estimate)", "")
+
+
 def main(root: Path) -> None:
     store = get_image_store()
     session_factory = get_session_factory()
@@ -94,7 +98,7 @@ def main(root: Path) -> None:
                 make=make, model=model, model_year=year, price=Decimal(price),
                 transmission=trans, fuel_type=fuel, condition=cond, availability=avail,
                 mileage_km=km, body_type=body, color=colour,
-                description=f"{blurb} {DEMO_NOTE}",
+                description=f"{blurb} Model year not confirmed: the photos suggest {_estimate(info)}. {DEMO_NOTE}",
                 specifications={"Visible features": specs} if specs else {},
                 images=urls,
             ))

@@ -63,3 +63,18 @@ def markdown_to_plain(text: str) -> str:
     text = re.sub(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"\1", text)  # italic _
     text = re.sub(r"`([^`]*)`", r"\1", text)
     return " ".join(text.split())
+
+
+_LEGACY_URL = re.compile(r"https://res\.cloudinary\.com/[^)\s\]]+")
+
+
+def legacy_photo_attachments(content: str, meta: dict) -> list[dict]:
+    """Messages saved before photo attachments existed carry Cloudinary links in their text.
+    Turn those links into a gallery when the message is read (the stored row is not changed)."""
+    urls = list(dict.fromkeys(u for u in _LEGACY_URL.findall(content or "") if is_safe_image_url(u)))
+    if not urls:
+        return []
+    refs = list((meta.get("vehicle_refs") or {}).values())
+    title = refs[0] if len(refs) == 1 else "Vehicle photos"
+    gallery = vehicle_gallery(str(title), urls)
+    return [gallery] if gallery else []
