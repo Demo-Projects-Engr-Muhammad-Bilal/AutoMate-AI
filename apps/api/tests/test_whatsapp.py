@@ -42,6 +42,16 @@ class FakeSender:
         return wamid
 
 
+@pytest.fixture(autouse=True)
+def isolate_whatsapp_settings(monkeypatch):
+    """Tests must not depend on real WhatsApp credentials in a developer's apps/api/.env."""
+    for name in ("ACCESS_TOKEN", "PHONE_NUMBER_ID", "VERIFY_TOKEN", "APP_SECRET", "ALLOWED_NUMBERS"):
+        monkeypatch.setenv(f"WHATSAPP_{name}", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 @pytest.fixture
 def wa_env(monkeypatch):
     monkeypatch.setenv("WHATSAPP_APP_SECRET", SECRET)
@@ -289,3 +299,40 @@ def test_cloud_api_client_does_not_retry_client_errors(monkeypatch):
     with pytest.raises(WhatsAppSendError) as exc:
         CloudAPIClient("t", "1", backoff_seconds=0).send_image(WA_ID, CDN + "a.webp", "cap")
     assert len(calls) == 1 and exc.value.code == 100 and "token" not in str(exc.value).lower()
+
+
+REAL_PAYLOAD = {  # shape of a real Meta delivery (extra fields such as user_id and from_logical_id)
+    "object": "whatsapp_business_account",
+    "entry": [{"id": "1469596758662284", "changes": [{"field": "messages", "value": {
+        "messaging_product": "whatsapp",
+        "metadata": {"display_phone_number": "15556409833", "phone_number_id": "1558099314049900"},
+        "contacts": [{"profile": {"name": "someone"}, "wa_id": "923182073587", "user_id": "PK.1637399748146153",
+                      "country_code": "PK"}],
+        "messages": [{"from": "923182073587", "from_user_id": "PK.1637399748146153",
+                      "id": "wamid.HBgMOTIzMTgyMDczNTg3FQIAEhgWM0VCMEFCMkM3RDJDQ0QxQTMxQ0I3NwA=",
+                      "timestamp": "1797010977", "text": {"body": "Test 123"}, "from_logical_id": "1207171080439",
+                      "type": "text",
+                      "internal_1p_only_data": {"account_context": {"waac_id": "1215662817554464",
+                                                                    "cs_id": "1558099314049900"}}}]}}]}],
+}
+
+
+def test_real_meta_payload_shape_is_processed(client, wa_env, sender, db):
+    res = post(client, REAL_PAYLOAD)
+    assert res.status_code == 200 and res.json()["queued"] == 1
+    conv = db.query(Conversation).one()
+    assert conv.customer_ref == "923182073587" and conv.messages[0].content == "Test 123"
+    assert sender.sent and sender.sent[0][1] == "923182073587"
+    # the same delivery again (Meta retry) does not trigger a second reply
+    assert post(client, REAL_PAYLOAD).json()["duplicates"] == 1 and len(sender.sent) == 1
+
+
+def test_webhook_logs_receipt_without_secrets(client, wa_env, sender, caplog):
+    import logging
+
+    with caplog.at_level(logging.INFO):
+        post(client, REAL_PAYLOAD)
+        post(client, REAL_PAYLOAD, signature="sha256=00")
+    text = caplog.text
+    assert "webhook POST received" in text and "webhook accepted: messages=1" in text and "invalid signature" in text
+    assert SECRET not in text and VERIFY not in text

@@ -89,6 +89,7 @@ def parse_webhook(payload: dict) -> WebhookBatch:
                     continue
                 wa_id, wamid, kind = str(m.get("from", "")), str(m.get("id", "")), str(m.get("type", "unknown"))
                 if not _WA_ID.match(wa_id) or not wamid:
+                    logger.warning("Skipped a WhatsApp message without a usable sender phone number (type=%s)", kind)
                     continue
                 text = None
                 if kind == "text":

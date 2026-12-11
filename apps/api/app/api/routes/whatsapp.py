@@ -30,6 +30,7 @@ def verify_webhook(
     settings = get_settings()
     if not settings.whatsapp_verify_token:
         raise ServiceNotConfiguredError("WhatsApp is not configured (WHATSAPP_VERIFY_TOKEN).")
+    logger.info("WhatsApp webhook verification request mode=%s", mode)
     if mode != "subscribe" or not token or not challenge or not hmac.compare_digest(token, settings.whatsapp_verify_token):
         raise PermissionDeniedError("Webhook verification failed.")
     return challenge
@@ -46,10 +47,13 @@ async def receive_webhook(
     if not settings.whatsapp_app_secret:
         raise ServiceNotConfiguredError("WhatsApp is not configured (WHATSAPP_APP_SECRET).")
     raw = await request.body()
+    has_sig = bool(request.headers.get("x-hub-signature-256"))
+    logger.info("WhatsApp webhook POST received bytes=%d signature_header=%s", len(raw), has_sig)
     if len(raw) > MAX_BODY_BYTES:
         raise BadRequestError("Payload too large.")
     if not wa.valid_signature(raw, request.headers.get("x-hub-signature-256"), settings.whatsapp_app_secret):
-        logger.warning("Rejected WhatsApp webhook with a missing or invalid signature")
+        logger.warning("Rejected WhatsApp webhook: missing or invalid signature (bytes=%d, header_present=%s)",
+                       len(raw), has_sig)
         raise AuthenticationError("Invalid webhook signature.")
     try:
         payload = json.loads(raw)
@@ -69,5 +73,7 @@ async def receive_webhook(
                 queued += 1
             else:
                 duplicates += 1
+    logger.info("WhatsApp webhook accepted: messages=%d queued=%d duplicates=%d statuses=%d",
+                len(batch.messages), queued, duplicates, len(batch.statuses))
     # Always 200 quickly: Meta retries anything else, and replies are sent from the background task.
     return {"status": "ok", "queued": queued, "duplicates": duplicates, "statuses": len(batch.statuses)}
