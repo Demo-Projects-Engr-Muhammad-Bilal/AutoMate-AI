@@ -2,7 +2,8 @@
 
 Status (2026-12-10):
 - Backend: **live** on Render at https://automate-ai-api.onrender.com (verified below).
-- Frontend: not yet deployed to Vercel.
+- Frontend: **live** on Vercel at https://web-psi-brown-20.vercel.app (`NEXT_PUBLIC_API_URL=https://automate-ai-api.onrender.com`).
+- Render `CORS_ORIGINS`: `http://localhost:3000,https://web-psi-brown-20.vercel.app`.
 
 ## 1. Supabase (database)
 
@@ -31,7 +32,7 @@ whitespace from every variable. If `/health` returns 503, the Render log line
 `Database check failed: ...` names the cause without showing the password.
 
 Free-tier notes: the service sleeps after inactivity, so the first request can take
-30-60 seconds; the frontend waits up to 45 seconds and shows a retry button. No data is
+about a minute; the website pings `/health` on load to start waking it, waits up to 90 seconds and shows a "starting up" note. No data is
 kept on Render's disk.
 
 ## 4. Frontend on Vercel (Hobby)

@@ -108,8 +108,7 @@ First deploy failed: every `/health` returned 503 because of a trailing space in
 `DATABASE_URL` (`database "postgres " does not exist`). Fixed by stripping whitespace in
 settings and logging a sanitized database error on failed health checks.
 
-Tracker task "Deploy initial frontend and backend" stays unchecked until the Vercel
-frontend is deployed and verified against this backend.
+The Vercel frontend was verified against this backend on 2026-12-11 (see below).
 
 ## Final Sprint 1 acceptance (2026-12-11)
 
