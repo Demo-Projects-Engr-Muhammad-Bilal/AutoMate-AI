@@ -110,3 +110,35 @@ settings and logging a sanitized database error on failed health checks.
 
 Tracker task "Deploy initial frontend and backend" stays unchecked until the Vercel
 frontend is deployed and verified against this backend.
+
+## Final Sprint 1 acceptance (2026-12-11)
+
+Website: https://web-psi-brown-20.vercel.app · API: https://automate-ai-api.onrender.com
+
+| Acceptance criterion | Evidence | Result |
+|---|---|---|
+| Monorepo properly structured | `apps/web`, `apps/api`, `supabase/`, `docs/`, `scripts/` in one GitHub repo | Pass |
+| Frontend starts / builds | `npm run build` succeeds; Vercel serves the site | Pass |
+| Backend starts | Render service Live; `/health` 200 in production mode | Pass |
+| Database connection works | `/health` reports `database: ok`; TLS 1.3 to Supabase | Pass |
+| Gemini integration works | Live replies stored with `provider = gemini` (no mock replies in Supabase) | Pass |
+| LangGraph workflow executes | Every reply goes through the `prepare -> respond` graph | Pass |
+| Website sends messages to backend | Live chat from the Vercel site; CORS allows only the exact Vercel origin | Pass |
+| Backend returns AI responses | Gemini answers in about 3-15 s when the server is warm | Pass |
+| Conversations and messages persisted | Rows checked in Supabase for each live test conversation | Pass |
+| History restored after reload | Reloading the Vercel site restored the conversation from the API | Pass |
+| Relevant tests pass | Backend 34 passed (SQLite; earlier suite also passed against Supabase), frontend 11 passed, typecheck, lint, build | Pass |
+| No critical known errors | Cold-start timeout found and fixed (see below) | Pass |
+
+Issue found during acceptance: the first message after Render's free server had slept
+overnight timed out at 45 s ("couldn't reach"); Retry then worked. Fix (commit 75357ae):
+the page pings `/health` on load to start waking the server, requests wait up to 90 s,
+and a "starting up" note appears after 8 s. Verified live: a fresh visit sent the wake-up
+ping, the chat answered, and a reload restored it.
+
+Known limitations (not blockers):
+- Render free tier sleeps after inactivity; the first reply after a sleep can take about a minute.
+- Gemini Flash models are sometimes overloaded; the backend retries and falls back to
+  `gemini-3.5-flash-lite`, which can make a reply take 20-30 s.
+- The assistant has no inventory, documents or booking tools yet (Sprint 2), so it says so
+  and refers customers to the showroom.
