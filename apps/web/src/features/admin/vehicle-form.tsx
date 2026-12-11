@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Vehicle, VehicleInput } from "@/lib/admin-api";
+import { ImageUploader } from "@/features/admin/image-uploader";
 
 const TRANSMISSIONS = ["automatic", "manual", "cvt", "dct", "other"];
 const FUELS = ["petrol", "diesel", "hybrid", "plug_in_hybrid", "electric", "cng", "lpg", "other"];
@@ -45,7 +46,8 @@ export function VehicleForm({
 }) {
   const [busy, setBusy] = useState(false);
   const [specs, setSpecs] = useState(formatSpecifications(initial?.specifications ?? {}));
-  const [images, setImages] = useState((initial?.images ?? []).join("\n"));
+  const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const [uploading, setUploading] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,7 +70,7 @@ export function VehicleForm({
       description: optional("description"),
       specifications: parseSpecifications(specs),
       availability: text("availability") as VehicleInput["availability"],
-      images: images.split("\n").map((s) => s.trim()).filter(Boolean),
+      images,
     };
     setBusy(true);
     const ok = await onSubmit(data);
@@ -115,11 +117,12 @@ export function VehicleForm({
       <Label className="sm:col-span-2">Specifications (one &quot;Name: value&quot; per line)
         <Textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={4} placeholder={"Engine: 1.6L\nSeats: 5"} />
       </Label>
-      <Label className="sm:col-span-2">Image URLs (one per line, https)
-        <Textarea value={images} onChange={(e) => setImages(e.target.value)} rows={4} />
-      </Label>
+      <div className="grid gap-1 text-xs font-medium text-stone-600 sm:col-span-2">
+        Images
+        <ImageUploader images={images} onChange={setImages} onBusyChange={setUploading} />
+      </div>
       <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
-        <Button type="submit" disabled={busy}>{busy ? "Saving…" : v ? "Save changes" : "Add vehicle"}</Button>
+        <Button type="submit" disabled={busy || uploading}>{busy ? "Saving…" : v ? "Save changes" : "Add vehicle"}</Button>
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
       </div>
     </form>

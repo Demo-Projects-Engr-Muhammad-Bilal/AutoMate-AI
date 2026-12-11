@@ -5,6 +5,14 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.database.session import check_database
+from app.services.images import cloudinary_config
+
+
+def cloudinary_configured() -> bool:
+    try:
+        return cloudinary_config() is not None
+    except Exception:
+        return False
 
 router = APIRouter(tags=["health"])
 
@@ -22,6 +30,7 @@ def health() -> JSONResponse:
         "llm_provider": settings.llm_provider,
         "llm_configured": llm_configured,
         # Which settings are present (never their values), to debug hosting dashboards.
+        "image_uploads_configured": cloudinary_configured(),
         "admin_auth": {
             "supabase_url_set": bool(settings.supabase_base_url),
             "supabase_url_valid": bool(settings.supabase_base_url and settings.supabase_base_url.startswith("https://")

@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     storage_bucket: str = "knowledge-base"
     max_upload_mb: int = Field(default=10, ge=1, le=50)
 
+    # Vehicle images (Cloudinary). Server-side only; never sent to the browser.
+    cloudinary_url: str | None = None
+    cloudinary_cloud_name: str | None = None
+    cloudinary_api_key: str | None = None
+    cloudinary_api_secret: str | None = None
+
     showroom_timezone: str = "Asia/Karachi"
     default_currency: str = "PKR"
 

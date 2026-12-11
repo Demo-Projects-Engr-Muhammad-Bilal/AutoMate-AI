@@ -207,6 +207,11 @@ export const adminApi = {
   createVehicle: (data: VehicleInput) => adminRequest<Vehicle>("/api/admin/vehicles", { method: "POST", body: json(data) }),
   updateVehicle: (id: string, data: Partial<VehicleInput> & { is_active?: boolean }) =>
     adminRequest<Vehicle>(`/api/admin/vehicles/${id}`, { method: "PATCH", body: json(data) }),
+  uploadVehicleImage: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return adminRequest<{ url: string }>("/api/admin/vehicles/images", { method: "POST", body: form });
+  },
   deactivateVehicle: (id: string) => adminRequest<Vehicle>(`/api/admin/vehicles/${id}/deactivate`, { method: "POST" }),
 
   listTestDrives: (status?: TestDriveStatus) =>

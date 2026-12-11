@@ -27,3 +27,7 @@ Date: 2026-12-11. Status: accepted.
    dashboard; live checks use records tagged as test data and delete them afterwards.
 9. **Test drives are requests.** The agent can only create `new` requests; staff change the
    status. Dates are validated in `SHOWROOM_TIMEZONE` (default Asia/Karachi), up to 90 days ahead.
+10. **Vehicle images on Cloudinary, uploaded by the backend** (owner's request). The browser sends
+    the file to `POST /api/admin/vehicles/images` (admin only, JPEG/PNG/WebP by magic bytes, 5 MB);
+    the backend makes a signed upload, so the API secret never reaches the browser, and returns
+    the `secure_url`. Vehicle records accept only `https://res.cloudinary.com` image URLs.

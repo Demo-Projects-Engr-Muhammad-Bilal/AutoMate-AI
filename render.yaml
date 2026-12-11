@@ -31,5 +31,7 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      - key: CLOUDINARY_URL
+        sync: false
       - key: EMBEDDING_MODEL
         value: gemini-embedding-001

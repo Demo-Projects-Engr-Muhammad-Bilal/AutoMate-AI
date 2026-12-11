@@ -32,6 +32,7 @@ from app.services import test_drives as td
 from app.services import vehicles as vsvc
 from app.services.embeddings import EmbeddingClient, get_embedding_client
 from app.services.handover import set_conversation_status
+from app.services.images import ImageStore, MAX_IMAGE_BYTES, get_image_store, validate_image
 from app.services.storage import StorageClient, get_storage
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -110,6 +111,16 @@ def admin_list_vehicles(admin: Admin, db: DbSession, filters: Annotated[VehicleF
 @router.post("/vehicles", response_model=VehicleOut, status_code=201)
 def admin_create_vehicle(payload: VehicleCreate, admin: Admin, db: DbSession):
     return vsvc.create_vehicle(db, payload)
+
+
+@router.post("/vehicles/images", status_code=201)
+async def admin_upload_vehicle_image(
+    admin: Admin, store: Annotated[ImageStore, Depends(get_image_store)], file: Annotated[UploadFile, File()],
+) -> dict:
+    """Upload one image to Cloudinary; the returned URL is then saved on the vehicle."""
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    content_type = validate_image(data)
+    return {"url": store.upload(data, content_type)}
 
 
 @router.get("/vehicles/{vehicle_id}", response_model=VehicleOut)

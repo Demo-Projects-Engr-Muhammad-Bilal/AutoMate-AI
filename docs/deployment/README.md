@@ -51,3 +51,7 @@ kept on Render's disk.
    to the owner), then grant dashboard access:
    `apps/api/.venv/Scripts/python scripts/grant_admin.py <email>` (`--list`, `--revoke`).
 4. Sign in at `<vercel-url>/admin`. Add real inventory and upload PDFs there.
+5. Vehicle images: add `CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>` (Cloudinary
+   Console > API Keys) to `apps/api/.env` and Render. `/health` shows `image_uploads_configured`.
+   Images are uploaded by the backend with a signed request into the `automate-ai/vehicles` folder;
+   vehicles only accept `https://res.cloudinary.com/...` image URLs.

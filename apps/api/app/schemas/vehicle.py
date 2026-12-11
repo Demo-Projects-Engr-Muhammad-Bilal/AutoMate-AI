@@ -11,6 +11,15 @@ Condition = Literal["new", "used", "certified_pre_owned"]
 Availability = Literal["available", "reserved", "sold"]
 
 
+def _cloudinary_only(urls):
+    if urls is None:
+        return urls
+    for url in urls:
+        if url.scheme != "https" or url.host != "res.cloudinary.com":
+            raise ValueError("Vehicle images must be uploaded through the dashboard (Cloudinary URLs only)")
+    return urls
+
+
 def _clean(value: str | None) -> str | None:
     if value is None:
         return None
@@ -40,6 +49,11 @@ class VehicleBase(BaseModel):
     @classmethod
     def tidy(cls, value):
         return _clean(value) if isinstance(value, str) else value
+
+    @field_validator("images")
+    @classmethod
+    def images_from_cloudinary(cls, value):
+        return _cloudinary_only(value)
 
     @field_validator("specifications")
     @classmethod
@@ -79,6 +93,11 @@ class VehicleUpdate(BaseModel):
     @classmethod
     def tidy(cls, value):
         return _clean(value) if isinstance(value, str) else value
+
+    @field_validator("images")
+    @classmethod
+    def images_from_cloudinary(cls, value):
+        return _cloudinary_only(value)
 
 
 class VehicleOut(BaseModel):
