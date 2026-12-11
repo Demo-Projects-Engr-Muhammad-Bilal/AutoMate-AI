@@ -69,3 +69,21 @@ What the new backend tests cover:
 
 Signing in as the real admin and uploading a real PDF on the deployed site needs the owner's
 password, which is never shared with the assistant. See the tracker notes for the result.
+
+## Live verification by the owner (2026-12-11)
+
+- Render initially had no Supabase variables in the running service (`/health` now lists
+  the names it sees, never values); after the owner added them, live sign-in reached Supabase.
+- The owner signed in at `/admin` with the granted admin account and uploaded a 21-page
+  text PDF (a sample showroom guide). It reached `ready` with 62 chunks, and the file is in the
+  private `knowledge-base` bucket. This exercised real JWT verification, the `admin_users`
+  check, Storage RLS (`public.is_admin()`) and background processing on Render.
+- Live chat API against that document: opening hours, used-car warranty and financing
+  documents were answered from `search_knowledge_base` and named the document. With no
+  vehicles entered, "which cars do you have and what do they cost?" called `search_cars`
+  and said nothing matching is in stock, so the prices printed in the PDF were not quoted.
+- Replacing a document: deleting a `knowledge_documents` row removes all its chunks
+  (62 to 0, checked in a rolled-back transaction on the live database), and the admin delete
+  endpoint also removes the stored file (automated test).
+- Not yet exercised live: the Vehicles, Test drives and Conversations admin screens
+  (tracker tasks s2t9 and s2t10 stay open until they are).
