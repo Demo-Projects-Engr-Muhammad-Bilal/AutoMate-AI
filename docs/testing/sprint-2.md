@@ -98,3 +98,14 @@ password, which is never shared with the assistant. See the tracker notes for th
   `automate-ai/vehicles`, the public URL served it (200 image/png), and it was then deleted
   (`destroy` returned ok). Render reports `image_uploads_configured: true`; the live upload
   route returns 401 without an admin token.
+
+## Demo inventory loaded (2026-12-11)
+
+- `scripts/seed_demo_vehicles.py` loaded the 10 cars from the local car dataset (not committed).
+  The dataset only identifies make/model/body/colour; year, price, transmission, fuel,
+  condition, availability and mileage are owner-approved demo values, and every description
+  says "Demo listing".
+- Verified: 10 active vehicles in Supabase, 5 Cloudinary images each (50), every image URL
+  returns 200 and is byte-identical to its source file, make/model match each `car.txt`,
+  the live public `/api/vehicles` returns all 10, and live chat answered an SUV-under-budget
+  question with the two matching cars and their exact database prices.
