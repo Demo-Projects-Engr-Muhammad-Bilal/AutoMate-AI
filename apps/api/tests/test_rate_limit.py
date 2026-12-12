@@ -205,3 +205,13 @@ def test_old_history_is_dropped_when_it_grows_too_long():
 def test_bad_limit_settings_are_refused():
     with pytest.raises(ValueError):
         Settings(rate_limit_chat_ip="ten per minute")
+
+
+def test_a_chat_message_costs_one_counter_write_however_many_rules_apply(client, limits, monkeypatch):
+    limits(chat_ip="10/60,60/3600", chat_session="4/10,8/60", chat_repeat="3/60", chat_new_ip="10/3600",
+           ai_global="100/86400")
+    writes = []
+    real = rate_limit._increment
+    monkeypatch.setattr(rate_limit, "_increment", lambda *a: writes.append(a) or real(*a))
+    assert chat(client).status_code == 200
+    assert len(writes) == 1 and len(writes[0][0]) == 7

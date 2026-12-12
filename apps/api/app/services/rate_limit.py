@@ -55,34 +55,40 @@ def _key(scope: str, value: str) -> str:
     return hashlib.sha256(f"{salt}|{scope}|{value}".encode()).hexdigest()
 
 
-def _increment(key: str, window_start: int) -> int:
+Row = tuple[str, int]  # (key, window_start)
+
+
+def _increment(rows: list[Row], amount: int = 1) -> dict[Row, int]:
+    """Add to every counter in one statement, so a request costs one trip however many rules apply."""
     engine = get_engine()
     insert = sqlite_insert if engine.dialect.name == "sqlite" else pg_insert
     statement = (
         insert(RateLimitCounter)
-        .values(key=key, window_start=window_start, count=1)
+        .values([{"key": key, "window_start": window_start, "count": amount} for key, window_start in rows])
         .on_conflict_do_update(index_elements=["key", "window_start"],
-                               set_={"count": RateLimitCounter.count + 1})
-        .returning(RateLimitCounter.count)
+                               set_={"count": RateLimitCounter.count + amount})
+        .returning(RateLimitCounter.key, RateLimitCounter.window_start, RateLimitCounter.count)
     )
     with engine.begin() as conn:
-        count = conn.execute(statement).scalar_one()
-        if random.random() < _CLEANUP_CHANCE:
+        counts = {(key, window_start): count for key, window_start, count in conn.execute(statement)}
+    if random.random() < _CLEANUP_CHANCE:
+        with engine.begin() as conn:
             conn.execute(delete(RateLimitCounter).where(
                 RateLimitCounter.window_start < int(time.time()) - _RETENTION_SECONDS))
-    return count
+    return counts
 
 
-def _count(key: str, window_start: int) -> int:
+def _count(rows: list[Row], amount: int = 1) -> dict[Row, int]:
     try:
-        return _increment(key, window_start)
+        return _increment(rows, amount)
     except Exception as exc:  # never let the limiter's storage take the site down
         logger.error("Rate limit storage failed (%s); using in-process counters", type(exc).__name__)
         with _memory_lock:
             if len(_memory) > 10_000:
                 _memory.clear()
-            _memory[(key, window_start)] = _memory.get((key, window_start), 0) + 1
-            return _memory[(key, window_start)]
+            for row in rows:
+                _memory[row] = _memory.get(row, 0) + amount
+            return {row: _memory[row] for row in rows}
 
 
 class Exceeded(RateLimitedError):
@@ -93,17 +99,37 @@ class Exceeded(RateLimitedError):
         self.first = first  # the first rejection in this window (to warn a WhatsApp customer only once)
 
 
-def hit(scope: str, value: str, rules: list[Rule], now: float | None = None) -> None:
-    """Count one request against every rule; raise `Exceeded` at the first rule it breaks."""
+Check = tuple[str, str, list[Rule]]  # (scope, value, rules)
+
+
+def hit_all(checks: list[Check], budget: Check | None = None, now: float | None = None) -> None:
+    """Count one request against every rule; raise `Exceeded` if one is broken.
+
+    `budget` is a site-wide allowance: a caller rejected by their own rules is taken off it again.
+    """
     now = time.time() if now is None else now
-    for rule in rules:
-        window_start = int(now) // rule.window * rule.window
-        key = _key(f"{scope}:{rule.window}", value)
-        count = _count(key, window_start)
-        if count > rule.limit:
-            retry_after = max(1, window_start + rule.window - int(now))
-            logger.warning("Rate limited scope=%s window=%ss key=%s", scope, rule.window, key[:8])
-            raise Exceeded(retry_after, first=count == rule.limit + 1)
+
+    def rows(group: list[Check]) -> list[tuple[str, Rule, Row]]:
+        return [(scope, rule, (_key(f"{scope}:{rule.window}", value), int(now) // rule.window * rule.window))
+                for scope, value, rules in group for rule in rules]
+
+    own, shared = rows(checks), rows([budget] if budget else [])
+    if not own and not shared:
+        return
+    counts = _count([row for _, _, row in own + shared])
+    for group in (own, shared):
+        broken = [(row[1] + rule.window - int(now), scope, rule, row)
+                  for scope, rule, row in group if counts[row] > rule.limit]
+        if broken:
+            if group is own and shared:
+                _count([row for _, _, row in shared], amount=-1)
+            wait, scope, rule, row = max(broken, key=lambda b: b[0])  # the rule that holds longest
+            logger.warning("Rate limited scope=%s window=%ss key=%s", scope, rule.window, row[0][:8])
+            raise Exceeded(max(1, wait), first=counts[row] == rule.limit + 1)
+
+
+def hit(scope: str, value: str, rules: list[Rule], now: float | None = None) -> None:
+    hit_all([(scope, value, rules)], now=now)
 
 
 def clear(scope: str, value: str, rules: list[Rule]) -> None:
@@ -120,29 +146,28 @@ def clear(scope: str, value: str, rules: list[Rule]) -> None:
 
 # ---------- what is limited --------------------------------------------------------------------
 
-def _enforce(checks: list[tuple[str, str, str]]) -> None:
+def _enforce(checks: list[tuple[str, str, str]], budget: tuple[str, str, str] | None = None) -> None:
     if not get_settings().rate_limit_enabled:
         return
-    for scope, value, spec in checks:
-        hit(scope, value, parse_rules(spec))
+    hit_all([(scope, value, parse_rules(spec)) for scope, value, spec in checks],
+            budget and (budget[0], budget[1], parse_rules(budget[2])))
 
 
 def check_chat(ip: str, session_id: str, message: str, new_conversation: bool) -> None:
-    """A website chat message. The IP rules hold however many session ids are invented; the
-    site-wide budget is counted last, so rejected callers do not use it up."""
+    """A website chat message. The IP rules hold however many session ids are invented, and
+    rejected callers do not use up the site-wide budget."""
     s = get_settings()
     checks = [("chat-ip", ip, s.rate_limit_chat_ip),
               ("chat-session", session_id, s.rate_limit_chat_session),
               ("chat-repeat", f"{session_id}|{message.strip().casefold()}", s.rate_limit_chat_repeat)]
     if new_conversation:
         checks.append(("chat-new", ip, s.rate_limit_chat_new_ip))
-    checks.append(("ai-global", "all", s.rate_limit_ai_global))
-    _enforce(checks)
+    _enforce(checks, budget=("ai-global", "all", s.rate_limit_ai_global))
 
 
 def check_whatsapp(wa_id: str) -> None:
     s = get_settings()
-    _enforce([("whatsapp", wa_id, s.rate_limit_whatsapp), ("ai-global", "all", s.rate_limit_ai_global)])
+    _enforce([("whatsapp", wa_id, s.rate_limit_whatsapp)], budget=("ai-global", "all", s.rate_limit_ai_global))
 
 
 def check_public_read(ip: str) -> None:
