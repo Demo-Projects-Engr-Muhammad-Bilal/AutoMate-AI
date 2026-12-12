@@ -65,12 +65,12 @@ function Bubble({ message, onRetry, retrying }: { message: AdminMessage; onRetry
         </p>
         <div
           className={cn(
-            "inline-block rounded-2xl px-4 py-2.5 text-left text-[0.9375rem] leading-relaxed break-words",
+            "inline-block rounded-lg px-3.5 py-2.5 text-left text-[0.9375rem] leading-relaxed break-words",
             customer
-              ? "rounded-tl-md bg-muted"
+              ? "bg-muted"
               : human
-                ? "rounded-tr-md bg-primary text-primary-foreground shadow-rest"
-                : "rounded-tr-md bg-accent text-accent-foreground ring-1 ring-primary/15",
+                ? "bg-primary text-primary-foreground"
+                : "border bg-card",
           )}
         >
           {customer || human ? <span className="whitespace-pre-wrap">{message.content}</span> : <MessageMarkdown content={message.content} />}
@@ -85,19 +85,19 @@ function Bubble({ message, onRetry, retrying }: { message: AdminMessage; onRetry
 /** Who is answering this customer right now. The most important fact in the inbox, so it gets its own band. */
 function HandlingBand({ conv, mine }: { conv: ConversationDetail; mine: boolean }) {
   const map = {
-    active: { icon: Bot, text: "The AI is answering this customer.", cls: "bg-success/10 text-success" },
-    handover: { icon: Clock, text: "This customer is waiting for a person. The AI is paused.", cls: "bg-brass/25 text-brass-foreground dark:bg-brass/15 dark:text-brass" },
+    active: { icon: Bot, text: "The AI is answering this customer.", cls: "text-muted-foreground" },
+    handover: { icon: Clock, text: "This customer is waiting for a person. The AI is paused.", cls: "text-brass-foreground" },
     human: {
       icon: ShieldCheck,
       text: mine ? "You are handling this conversation. The AI is paused." : `${conv.assigned_email ?? "A team member"} is handling this conversation. The AI is paused.`,
-      cls: "bg-info/10 text-info",
+      cls: "text-foreground",
     },
-    closed: { icon: Check, text: "Resolved. If the customer writes again, the AI picks it up.", cls: "bg-muted text-muted-foreground" },
+    closed: { icon: Check, text: "Resolved. If the customer writes again, the AI picks it up.", cls: "text-muted-foreground" },
   } as const;
   const m = map[conv.status as keyof typeof map] ?? map.active;
   const Icon = m.icon;
   return (
-    <p className={cn("flex items-center gap-2 px-4 py-2 text-sm font-medium sm:px-5", m.cls)}>
+    <p className={cn("flex items-center gap-2 border-b px-4 py-2 text-sm font-medium sm:px-5", m.cls)}>
       <Icon className="size-4 shrink-0" aria-hidden /> {m.text}
     </p>
   );
@@ -115,7 +115,7 @@ function Detail({ term, children }: { term: string; children: React.ReactNode })
 /** Right-hand customer and activity panel (wide screens). */
 function DetailsAside({ conv, events }: { conv: ConversationDetail; events: ConversationDetail["events"] }) {
   return (
-    <aside aria-label="Customer details" className="hidden min-h-0 overflow-y-auto border-l bg-muted/30 p-5 min-[1500px]:block">
+    <aside aria-label="Customer details" className="hidden min-h-0 overflow-y-auto border-l p-5 min-[1500px]:block">
       <div className="flex flex-col items-center gap-2 text-center">
         <CustomerAvatar channel={conv.channel} className="size-14" />
         <p className="t-h3">{customerName(conv.channel, conv.customer_ref)}</p>
@@ -242,10 +242,10 @@ export function ThreadPanel({ id, onBack, onChanged }: { id: string; onBack: () 
             <h2 className="t-h3 truncate">{customerName(conv.channel, conv.customer_ref)}</h2>
             <p className="t-small flex items-center gap-1.5 text-muted-foreground">
               <ChannelIcon channel={conv.channel} className="size-3.5" /> {conv.channel === "whatsapp" ? "WhatsApp" : "Website chat"}
-              {conv.handover_reason && conv.status !== "active" && <span className="truncate">· {conv.handover_reason}</span>}
+              {conv.handover_reason && conv.status !== "active" && <span className="truncate">, {conv.handover_reason}</span>}
             </p>
           </div>
-          <Badge tone={STATUS_TONE[conv.status]} dot className="hidden sm:inline-flex">{CONVERSATION_STATUS_LABEL[conv.status]}</Badge>
+          <Badge tone={STATUS_TONE[conv.status]} className="hidden sm:inline-flex">{CONVERSATION_STATUS_LABEL[conv.status]}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {conv.status !== "human" && !closed && (
@@ -304,12 +304,12 @@ export function ThreadPanel({ id, onBack, onChanged }: { id: string; onBack: () 
           />
         ))}
         {events.length > 0 && (
-          <details className="rounded-xl border p-3 text-xs text-muted-foreground min-[1500px]:hidden">
+          <details className="rounded-md border p-3 text-xs text-muted-foreground min-[1500px]:hidden">
             <summary className="cursor-pointer select-none">Activity ({events.length})</summary>
             <ul className="mt-2 space-y-1">
               {events.map((e) => (
                 <li key={e.id}>
-                  {formatDateTime(e.created_at)} · {EVENT_LABEL[e.type] ?? label(e.type)}
+                  {formatDateTime(e.created_at)}, {EVENT_LABEL[e.type] ?? label(e.type)}
                   {e.actor_email ? ` by ${e.actor_email}` : ""}
                   {e.detail ? ` (${e.detail})` : ""}
                 </li>
@@ -335,9 +335,9 @@ export function ThreadPanel({ id, onBack, onChanged }: { id: string; onBack: () 
             placeholder={placeholder}
             rows={2}
             disabled={!canWrite || sending}
-            className="max-h-40 min-h-12 resize-none rounded-2xl px-4 py-3"
+            className="max-h-40 min-h-12 resize-none rounded-md px-3 py-3"
           />
-          <Button type="submit" disabled={!canWrite || sending || !draft.trim()} aria-label="Send reply" className="h-12 rounded-2xl px-5">
+          <Button type="submit" disabled={!canWrite || sending || !draft.trim()} aria-label="Send reply" className="h-12 px-5">
             <Send aria-hidden /> {sending ? "Sending…" : "Send"}
           </Button>
         </form>

@@ -21,7 +21,7 @@ export function AssistantDrawer({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal>
       <Dialog.Portal keepMounted>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30 backdrop-blur-[2px] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30 transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup
           aria-label="AutoMate AI assistant"
           className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l bg-card shadow-float outline-none transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] data-ending-style:translate-x-full data-starting-style:translate-x-full sm:w-[28rem] lg:w-[30rem] xl:w-[32.5rem]"

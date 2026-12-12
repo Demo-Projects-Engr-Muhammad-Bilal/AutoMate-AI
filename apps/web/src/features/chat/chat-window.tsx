@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, CarFront, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowUp, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { MessageMarkdown } from "@/components/chat/message-markdown";
@@ -212,15 +212,12 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
   return (
     <section
       aria-label="Showroom assistant chat"
-      className={cn(variant === "drawer" ? "flex h-full min-h-0 w-full flex-col overflow-hidden bg-card" : "surface-raised flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-3xl bg-card", className)}
+      className={cn(variant === "drawer" ? "flex h-full min-h-0 w-full flex-col overflow-hidden bg-card" : "flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-lg border bg-card", className)}
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <CarFront className="size-5" aria-hidden />
-          </span>
           <div>
-            <p className="font-display text-base font-bold">{awaitingTeam ? "Showroom team" : "Showroom assistant"}</p>
+            <p className="font-display text-base">{awaitingTeam ? "Showroom team" : "Showroom assistant"}</p>
             <p className="text-xs text-muted-foreground">
               {status === "human"
                 ? "A team member is chatting with you"
@@ -255,7 +252,7 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="rounded-xl border bg-card px-4 py-2.5 text-left text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="rounded-md border bg-card px-4 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {s}
                 </button>
@@ -269,10 +266,10 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
             <div
               data-role={m.role}
               className={cn(
-                "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                "max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm leading-relaxed",
                 m.role === "user"
-                  ? "whitespace-pre-wrap rounded-br-md bg-primary text-primary-foreground"
-                  : "rounded-bl-md bg-muted text-foreground",
+                  ? "whitespace-pre-wrap bg-primary text-primary-foreground"
+                  : "bg-muted text-foreground",
                 m.failed && "opacity-60",
               )}
             >
@@ -290,7 +287,7 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
         ))}
 
         {awaitingTeam && !sending && (
-          <p role="status" className="rounded-xl bg-brass/20 px-3 py-2 text-center text-xs text-foreground">
+          <p role="status" className="rounded-md border px-3 py-2 text-center text-xs text-muted-foreground">
             {status === "human"
               ? "You are now chatting with the showroom team. The assistant is paused."
               : "Your request was passed to the showroom team. They will reply here; you can keep writing."}
@@ -299,11 +296,11 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
 
         {sending && (
           <div className="flex flex-col items-start gap-1.5" aria-label="Assistant is typing">
-            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3.5">
+            <div className="flex gap-1 rounded-lg bg-muted px-3.5 py-3.5">
               {[0, 150, 300].map((delay) => (
                 <span
                   key={delay}
-                  className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60"
+                  className="size-1.5 animate-pulse rounded-full bg-muted-foreground/60"
                   style={{ animationDelay: `${delay}ms` }}
                 />
               ))}
@@ -319,7 +316,7 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
       </div>
 
       {error && (
-        <div role="alert" className="mx-5 mb-3 flex shrink-0 items-start gap-2 rounded-xl bg-danger/10 px-3 py-2.5 text-sm text-danger">
+        <div role="alert" className="mx-5 mb-3 flex shrink-0 items-start gap-2 rounded-md border border-danger/30 px-3 py-2.5 text-sm text-danger">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">{error}</span>
           {lastFailed && (
@@ -346,7 +343,7 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
           onKeyDown={onKeyDown}
           placeholder="Type your message…"
           rows={1}
-          className="max-h-32 min-h-11 resize-none rounded-xl bg-muted/50 focus-visible:bg-card"
+          className="max-h-32 min-h-11 resize-none rounded-md"
           disabled={sending}
         />
         <Button
@@ -354,7 +351,7 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
           size="icon"
           aria-label="Send message"
           disabled={sending || !input.trim()}
-          className="size-11 shrink-0 rounded-xl"
+          className="size-11 shrink-0"
         >
           <ArrowUp className="size-5" aria-hidden />
         </Button>

@@ -24,28 +24,26 @@ function sizeLabel(bytes: number): string {
 function DocumentRow({ d, onReprocess, onDelete }: { d: KnowledgeDocument; onReprocess: () => void; onDelete: () => void }) {
   const working = d.status === "uploaded" || d.status === "processing";
   return (
-    <li className="flex flex-col gap-3 p-4 sm:p-5">
+    <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
-        <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", d.status === "failed" ? "bg-danger/10 text-danger" : "bg-accent text-accent-foreground")}>
-          {working ? <Loader2 className="size-5 animate-spin" aria-hidden /> : d.status === "failed" ? <TriangleAlert className="size-5" aria-hidden /> : <FileText className="size-5" aria-hidden />}
-        </span>
+        {working ? <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-muted-foreground" aria-hidden /> : d.status === "failed" ? <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden /> : <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />}
         <div className="min-w-0 flex-1">
           <p className="t-h3 truncate">{d.title}</p>
-          <p className="t-small truncate text-muted-foreground">{d.filename} · {sizeLabel(d.size_bytes)} · uploaded {formatDateTime(d.created_at)}</p>
+          <p className="t-small truncate text-muted-foreground">{d.filename}, {sizeLabel(d.size_bytes)}, uploaded {formatDateTime(d.created_at)}</p>
           {d.status === "ready" && <p className="t-small mt-1 text-muted-foreground tabular">{d.page_count ?? "–"} pages, {d.chunk_count} searchable passages</p>}
           {working && <p className="t-small mt-1 text-muted-foreground">Reading the document. This usually takes under a minute.</p>}
         </div>
         <div className="flex w-full shrink-0 items-center gap-2 xl:w-auto">
-          <Badge tone={STATUS_TONE[d.status]} dot>{label(d.status)}</Badge>
+          <Badge tone={STATUS_TONE[d.status]}>{label(d.status)}</Badge>
           <span className="flex-1 xl:hidden" />
           {(d.status === "failed" || d.status === "ready") && (
             <Button variant="outline" size="sm" onClick={onReprocess}><RefreshCw aria-hidden /> Reprocess</Button>
           )}
-          <Button variant="ghost" size="sm" onClick={onDelete} aria-label={`Delete ${d.title}`} className="text-danger hover:bg-danger/10 hover:text-danger"><Trash2 aria-hidden /> Delete</Button>
+          <Button variant="ghost" size="sm" onClick={onDelete} aria-label={`Delete ${d.title}`} className="text-danger hover:text-danger"><Trash2 aria-hidden /> Delete</Button>
         </div>
       </div>
       {d.error_message && (
-        <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger sm:ml-[3.75rem]">{d.error_message}</p>
+        <p role="alert" className="text-sm text-danger sm:ml-9">{d.error_message}</p>
       )}
     </li>
   );
@@ -80,7 +78,7 @@ export default function DocumentsPage() {
     return (
       <>
         <PageHeader title="Knowledge base" />
-        <div className="surface"><EmptyState icon={FileText} title="Not available for your role" description="Ask an admin or the owner to manage the knowledge base." /></div>
+        <EmptyState icon={FileText} title="Not available for your role" description="Ask an admin or the owner to manage the knowledge base." />
       </>
     );
   }
@@ -122,21 +120,21 @@ export default function DocumentsPage() {
       />
       <ErrorNote message={error} />
 
-      <form onSubmit={upload} className="surface mb-6 grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <form onSubmit={upload} className="mb-10 grid gap-6 border-y py-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            "grid place-items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-            dragging ? "border-primary bg-accent" : "border-input bg-muted/40",
+            "grid place-items-center gap-2 rounded-md border border-dashed px-4 py-8 text-center transition-colors",
+            dragging ? "border-primary bg-muted" : "border-input",
           )}
         >
-          <span className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground"><Upload className="size-6" aria-hidden /></span>
+          <Upload className="size-5 text-muted-foreground" aria-hidden />
           {file ? (
             <>
               <p className="t-h3 break-all">{file.name}</p>
-              <p className="text-sm text-muted-foreground">{sizeLabel(file.size)} · ready to upload</p>
+              <p className="text-sm text-muted-foreground">{sizeLabel(file.size)}, ready to upload</p>
             </>
           ) : (
             <>
@@ -162,7 +160,7 @@ export default function DocumentsPage() {
             <span className="text-sm font-normal text-muted-foreground">Shown to staff. Customers never see document names.</span>
           </label>
           <div className="space-y-3">
-            <Button type="submit" size="lg" className="w-full" disabled={!file || uploading}>
+            <Button type="submit" className="w-full" disabled={!file || uploading}>
               {uploading ? <><Loader2 className="animate-spin" aria-hidden /> Uploading…</> : <><Upload aria-hidden /> Upload document</>}
             </Button>
             <p role="status" aria-live="polite" className="text-sm text-success empty:hidden">{notice}</p>
@@ -171,21 +169,21 @@ export default function DocumentsPage() {
       </form>
 
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="t-h2">Documents</h2>
+        <h2 className="t-h3">Documents</h2>
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents…" aria-label="Search documents" className="pl-9" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents" aria-label="Search documents" className="pl-9" />
         </div>
       </div>
-      <div className="surface overflow-hidden">
+      <div className="border-y">
         {loading && !data ? (
           <div className="space-y-3 p-4" role="status" aria-label="Loading documents">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-md" />)}
           </div>
         ) : rows.length === 0 ? (
           <EmptyState icon={FileText} title={data?.length ? "No documents match" : "No documents yet"} description={data?.length ? "Try a different search." : "Upload a brochure or policy PDF and the assistant will start answering from it."} />
         ) : (
-          <ul className="divide-y divide-border/70" aria-label="Documents">
+          <ul className="divide-y divide-border" aria-label="Documents">
             {rows.map((d) => (
               <DocumentRow key={d.id} d={d} onReprocess={() => void mutate(() => adminApi.reprocessDocument(d.id))} onDelete={() => setDeleting(d)} />
             ))}

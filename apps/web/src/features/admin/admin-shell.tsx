@@ -104,20 +104,20 @@ function Layout({ children }: { children: ReactNode }) {
   const section = SECTION_TITLES[pathname] ?? "Showroom admin";
   return (
     <SidebarProvider>
-      <a href="#main" className="sr-only z-50 rounded-lg bg-card px-3 py-2 text-sm shadow-raised focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#main" className="sr-only z-50 rounded-md border bg-card px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Skip to content
       </a>
       <AppSidebar />
       <SidebarInset className="min-w-0 bg-background">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger aria-label="Toggle navigation" />
           <Separator orientation="vertical" className="mx-1 h-5" />
-          <p className="flex-1 truncate text-sm font-medium">{section}</p>
+          <p className="flex-1 truncate text-sm text-muted-foreground">{section}</p>
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
           >
             View website <ExternalLink className="size-3.5" aria-hidden />
           </a>
@@ -162,7 +162,7 @@ function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 pt-4 pb-2">
-        <Link href="/admin" aria-label="AutoMate AI home" className="rounded-lg px-1 py-1 outline-none">
+        <Link href="/admin" aria-label="AutoMate AI home" className="rounded-md px-1 py-1 outline-none">
           <span className="group-data-[collapsible=icon]:hidden"><Wordmark /></span>
           <span className="hidden group-data-[collapsible=icon]:inline"><Wordmark compact /></span>
         </Link>
@@ -184,14 +184,14 @@ function AppSidebar() {
                         <SidebarMenuButton
                           isActive={active}
                           tooltip={label}
-                          className="h-10 gap-3 rounded-xl px-3 text-[0.9375rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground"
+                          className="h-9 gap-3 rounded-md px-3 text-sm data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground"
                           render={<Link href={href} aria-current={active ? "page" : undefined} onClick={() => isMobile && setOpenMobile(false)} />}
                         >
-                          <Icon aria-hidden className="size-[1.125rem]" />
+                          <Icon aria-hidden className="size-4" />
                           <span>{label}</span>
                         </SidebarMenuButton>
                         {n > 0 && (
-                          <SidebarMenuBadge className="rounded-full bg-brass px-2 text-brass-foreground" aria-label={`${n} waiting`}>
+                          <SidebarMenuBadge className="font-semibold text-foreground" aria-label={`${n} waiting`}>
                             {n}
                           </SidebarMenuBadge>
                         )}
@@ -221,7 +221,7 @@ function UserMenu() {
       <DropdownMenuTrigger
         render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" aria-label="Account menu" />}
       >
-        <Avatar className="size-8">
+        <Avatar className="size-8 rounded-md after:rounded-md">
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
         <div className="grid flex-1 text-left text-sm leading-tight">
@@ -253,10 +253,10 @@ function UserMenu() {
 
 export function PageHeader({ title, description, actions, compact = false }: { title: string; description?: string; actions?: ReactNode; compact?: boolean }) {
   return (
-    <div className={compact ? "mb-4 flex flex-wrap items-end justify-between gap-3" : "mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8"}>
+    <div className={compact ? "mb-4 flex flex-wrap items-end justify-between gap-3" : "mb-6 flex flex-wrap items-end justify-between gap-4"}>
       <div className="min-w-0">
-        <h1 className={compact ? "t-h1 !text-[1.75rem]" : "t-h1"}>{title}</h1>
-        {description && <p className={compact ? "mt-1 max-w-2xl text-sm text-muted-foreground" : "mt-2 max-w-2xl text-[0.9375rem] text-muted-foreground"}>{description}</p>}
+        <h1 className={compact ? "t-h1 !text-[1.5rem]" : "t-h1"}>{title}</h1>
+        {description && <p className={compact ? "mt-1 max-w-2xl text-sm text-muted-foreground" : "mt-1.5 max-w-2xl text-sm text-muted-foreground"}>{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -266,7 +266,7 @@ export function PageHeader({ title, description, actions, compact = false }: { t
 export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <Alert role="alert" className="mb-4 rounded-xl border-danger/30 bg-danger/10 text-danger">
+    <Alert role="alert" className="mb-4 rounded-md border-danger/30 bg-transparent text-danger">
       <TriangleAlert aria-hidden />
       <AlertDescription className="text-danger">{message}</AlertDescription>
     </Alert>
@@ -287,9 +287,7 @@ export function EmptyState({
   return (
     <div className="grid place-items-center gap-2 px-4 py-14 text-center">
       {Icon && (
-        <span className="mb-1 grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
-          <Icon className="size-6" aria-hidden />
-        </span>
+        <Icon className="mb-1 size-6 text-muted-foreground" aria-hidden />
       )}
       <p className="t-h3">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
@@ -302,7 +300,7 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-2.5 p-4" role="status" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-12 w-full rounded-xl" />
+        <Skeleton key={i} className="h-12 w-full rounded-md" />
       ))}
     </div>
   );

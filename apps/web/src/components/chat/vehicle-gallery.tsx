@@ -68,7 +68,7 @@ export function VehicleGallery({ attachment }: { attachment: MessageAttachment }
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="block w-full overflow-hidden rounded-xl bg-muted ring-1 ring-border transition hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="block w-full overflow-hidden rounded-md bg-muted ring-1 ring-border transition hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               aria-label={`Open ${im.alt}`}
             >
               <Thumbnail image={im} />

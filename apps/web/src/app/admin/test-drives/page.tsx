@@ -25,10 +25,10 @@ const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 function DateBlock({ iso }: { iso: string }) {
   const d = new Date(`${iso}T00:00:00`);
   return (
-    <div className="grid w-14 shrink-0 place-items-center rounded-xl bg-accent py-2 text-accent-foreground" aria-label={d.toDateString()}>
-      <span className="t-micro uppercase-none font-medium">{WEEKDAY.format(d)}</span>
-      <span className="font-display text-2xl leading-none font-bold">{d.getDate()}</span>
-      <span className="t-micro font-medium">{MONTH.format(d)}</span>
+    <div className="w-14 shrink-0" aria-label={d.toDateString()}>
+      <p className="t-small text-muted-foreground">{WEEKDAY.format(d)}</p>
+      <p className="text-2xl leading-tight font-semibold tabular">{d.getDate()}</p>
+      <p className="t-small text-muted-foreground">{MONTH.format(d)}</p>
     </div>
   );
 }
@@ -51,7 +51,7 @@ function NotesEditor({ request, onSave }: { request: TestDrive; onSave: (notes: 
         maxLength={2000}
         rows={2}
         placeholder="Visible to staff only"
-        className="min-h-12 rounded-xl text-sm"
+        className="min-h-12 rounded-md text-sm"
         onChange={(e) => setNotes(e.target.value)}
       />
       {dirty && (
@@ -84,7 +84,7 @@ function Booking({ r, onStatus, onNotes }: { r: TestDrive; onStatus: (s: TestDri
               <Phone className="size-3.5" aria-hidden /> {r.contact_number}
             </a>
             <p className="t-small mt-1 flex items-center gap-1.5 text-muted-foreground">
-              <ChannelIcon className="size-3.5" aria-label={label(r.channel)} role="img" /> {label(r.channel)} · {timeAgo(r.created_at)}
+              <ChannelIcon className="size-3.5" aria-label={label(r.channel)} role="img" /> {label(r.channel)}, {timeAgo(r.created_at)}
               <span className="sr-only"> ({formatDateTime(r.created_at)})</span>
             </p>
           </div>
@@ -92,12 +92,12 @@ function Booking({ r, onStatus, onNotes }: { r: TestDrive; onStatus: (s: TestDri
             <p className="text-sm font-medium">{r.vehicle.display_name}</p>
             <p className="mt-0.5 text-sm text-muted-foreground tabular">Preferred time {r.preferred_time.slice(0, 5)}</p>
             {(!r.vehicle.is_active || r.vehicle.availability !== "available") && (
-              <Badge tone="amber" dot className="mt-1.5">{r.vehicle.is_active ? `Vehicle ${r.vehicle.availability}` : "Vehicle deactivated"}</Badge>
+              <Badge tone="amber" className="mt-1.5">{r.vehicle.is_active ? `Vehicle ${r.vehicle.availability}` : "Vehicle deactivated"}</Badge>
             )}
           </div>
         </div>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:flex-col sm:items-end">
-          <Badge tone={STATUS_TONE[r.status]} dot>{label(r.status)}</Badge>
+          <Badge tone={STATUS_TONE[r.status]}>{label(r.status)}</Badge>
           <Select items={STATUS_ITEMS} value={r.status} onValueChange={(v) => v && v !== r.status && onStatus(v as TestDriveStatus)}>
             <SelectTrigger aria-label={`Status for ${r.customer_name}`} className="h-9 w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -139,7 +139,7 @@ export default function TestDrivesPage() {
       />
       <ErrorNote message={error} />
 
-      <div className="scroll-x -mx-1 mb-5 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Filter by status">
+      <div className="scroll-x mb-5 flex gap-5 overflow-x-auto border-b" role="tablist" aria-label="Filter by status">
         {(["all", ...STATUSES] as const).map((s) => (
           <button
             key={s}
@@ -147,12 +147,12 @@ export default function TestDrivesPage() {
             aria-selected={filter === s}
             onClick={() => setFilter(s)}
             className={cn(
-              "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-              filter === s && "bg-foreground text-background hover:bg-foreground hover:text-background",
+              "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              filter === s && "border-foreground font-medium text-foreground",
             )}
           >
             {s === "all" ? "All" : label(s)}
-            <span className={cn("tabular t-micro rounded-full px-1.5", filter === s ? "bg-background/20" : "bg-muted")}>{counts[s]}</span>
+            <span className="tabular t-small text-muted-foreground">{counts[s]}</span>
           </button>
         ))}
       </div>
@@ -160,7 +160,7 @@ export default function TestDrivesPage() {
       <div className="surface overflow-hidden">
         {loading && !data ? (
           <div className="space-y-3 p-4" role="status" aria-label="Loading requests">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-md" />)}
           </div>
         ) : rows.length === 0 ? (
           <EmptyState
@@ -169,7 +169,7 @@ export default function TestDrivesPage() {
             description="New requests from the website and WhatsApp appear here as soon as a customer books through the assistant."
           />
         ) : (
-          <ul className="divide-y divide-border/70" aria-label="Test-drive requests">
+          <ul className="divide-y divide-border" aria-label="Test-drive requests">
             {rows.map((r) => (
               <Booking
                 key={r.id}

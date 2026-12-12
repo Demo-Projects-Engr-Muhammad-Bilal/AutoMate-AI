@@ -60,7 +60,7 @@ export function ImageUploader({
         {images.map((url, i) => (
           <div key={url} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`Vehicle image ${i + 1}`} className="size-24 rounded-xl object-cover ring-1 ring-border" />
+            <img src={url} alt={`Vehicle image ${i + 1}`} className="size-24 rounded-md object-cover ring-1 ring-border" />
             <button
               type="button"
               aria-label={`Remove image ${i + 1}`}
@@ -72,7 +72,7 @@ export function ImageUploader({
           </div>
         ))}
         {uploading > 0 && (
-          <div className="grid size-24 place-items-center rounded-xl bg-muted text-xs text-muted-foreground">Uploading {uploading}…</div>
+          <div className="grid size-24 place-items-center rounded-md bg-muted text-xs text-muted-foreground">Uploading {uploading}…</div>
         )}
       </div>
       <input

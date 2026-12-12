@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CarFront, ChevronLeft, ChevronRight, Fuel, Gauge, MoreHorizontal, Pencil, Plus, Search, Settings2 } from "lucide-react";
+import { CarFront, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, Search } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -38,68 +38,63 @@ function matches(v: Vehicle, filter: Filter): boolean {
   return v.is_active && v.availability === filter;
 }
 
-function VehicleCard({ v, canEdit, onEdit, onDeactivate, onChange }: {
+function VehicleRow({ v, canEdit, onEdit, onDeactivate, onChange }: {
   v: Vehicle; canEdit: boolean; onEdit: () => void; onDeactivate: () => void; onChange: (patch: { availability?: Availability; is_active?: boolean }) => void;
 }) {
   const title = `${v.model_year} ${v.make} ${v.model}`;
+  const detail = [v.variant, v.color, v.body_type].filter(Boolean).join(", ");
   return (
-    <article className={cn("surface surface-raised flex flex-col overflow-hidden", !v.is_active && "opacity-70")}>
-      <div className="relative">
-        <VehicleImage src={v.images[0]} alt={title} className="aspect-[4/3] w-full" />
-        <div className="absolute top-3 left-3 flex gap-1.5">
-          {v.is_active ? (
-            <Badge tone={STATUS_TONE[v.availability]} dot className="bg-card/90 backdrop-blur">{label(v.availability)}</Badge>
-          ) : (
-            <Badge className="bg-card/90 backdrop-blur">Deactivated</Badge>
-          )}
-        </div>
-        {v.images.length > 1 && (
-          <span className="t-micro absolute right-3 bottom-3 rounded-full bg-foreground/70 px-2 py-0.5 text-background backdrop-blur">{v.images.length} photos</span>
+    <tr className={cn("border-b align-middle last:border-b-0", !v.is_active && "text-muted-foreground")}>
+      <td className="w-24 py-3 pr-4 pl-3">
+        <VehicleImage src={v.images[0]} alt="" className="aspect-[4/3] w-20 rounded-sm" />
+      </td>
+      <td className="min-w-0 py-3 pr-4">
+        <p className="font-medium">{title}</p>
+        <p className="t-small text-muted-foreground">{detail || "No details added"}{v.images.length > 1 ? `, ${v.images.length} photos` : ""}</p>
+        <p className="t-small mt-0.5 text-muted-foreground tabular md:hidden">{formatPrice(v.price, v.currency)}</p>
+      </td>
+      <td className="hidden py-3 pr-4 font-medium whitespace-nowrap tabular md:table-cell">{formatPrice(v.price, v.currency)}</td>
+      <td className="hidden py-3 pr-4 text-sm whitespace-nowrap text-muted-foreground tabular lg:table-cell">
+        {v.mileage_km.toLocaleString()} km, {label(v.transmission)}, {label(v.fuel_type)}
+      </td>
+      <td className="py-3 pr-3 sm:pr-4">
+        {!v.is_active ? (
+          <Badge>Deactivated</Badge>
+        ) : canEdit ? (
+          <Select
+            items={AVAILABILITY_ITEMS}
+            value={v.availability}
+            onValueChange={(next) => next && next !== v.availability && onChange({ availability: next as Availability })}
+          >
+            <SelectTrigger aria-label={`Availability of ${v.make} ${v.model}`} className="h-9 w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(AVAILABILITY_ITEMS).map(([value, text]) => <SelectItem key={value} value={value}>{text}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        ) : (
+          <Badge tone={STATUS_TONE[v.availability]}>{label(v.availability)}</Badge>
         )}
-      </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div>
-          <h3 className="t-h3 leading-snug">{title}</h3>
-          <p className="t-small text-muted-foreground">{[v.variant, v.color, v.body_type].filter(Boolean).join(" · ") || "No details added"}</p>
-        </div>
-        <p className="font-display text-xl font-bold tabular">{formatPrice(v.price, v.currency)}</p>
-        <ul className="t-small flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-          <li className="inline-flex items-center gap-1.5"><Gauge className="size-3.5" aria-hidden />{v.mileage_km.toLocaleString()} km</li>
-          <li className="inline-flex items-center gap-1.5"><Settings2 className="size-3.5" aria-hidden />{label(v.transmission)}</li>
-          <li className="inline-flex items-center gap-1.5"><Fuel className="size-3.5" aria-hidden />{label(v.fuel_type)}</li>
-        </ul>
-        {canEdit && (
-          <div className="mt-auto flex items-center gap-2 border-t pt-3">
-            <Select
-              items={AVAILABILITY_ITEMS}
-              value={v.availability}
-              onValueChange={(next) => next && next !== v.availability && onChange({ availability: next as Availability })}
-              disabled={!v.is_active}
-            >
-              <SelectTrigger aria-label={`Availability of ${v.make} ${v.model}`} className="h-9 flex-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(AVAILABILITY_ITEMS).map(([value, text]) => <SelectItem key={value} value={value}>{text}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="icon" aria-label={`Edit ${v.make} ${v.model}`} onClick={onEdit}><Pencil aria-hidden /></Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More actions for ${v.make} ${v.model}`} />}>
-                <MoreHorizontal aria-hidden />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {v.is_active ? (
-                  <DropdownMenuItem variant="destructive" onClick={onDeactivate}>Deactivate listing</DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onClick={() => onChange({ is_active: true })}>Reactivate listing</DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
-      </div>
-    </article>
+      </td>
+      {canEdit && (
+        <td className="w-24 py-3 pr-3 text-right whitespace-nowrap">
+          <Button variant="ghost" size="icon" aria-label={`Edit ${v.make} ${v.model}`} onClick={onEdit}><Pencil aria-hidden /></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More actions for ${v.make} ${v.model}`} />}>
+              <MoreHorizontal aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {v.is_active ? (
+                <DropdownMenuItem variant="destructive" onClick={onDeactivate}>Deactivate listing</DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => onChange({ is_active: true })}>Reactivate listing</DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </td>
+      )}
+    </tr>
   );
 }
 
@@ -155,12 +150,12 @@ export default function VehiclesPage() {
       <PageHeader
         title="Vehicles"
         description="The assistant only quotes prices and availability from this list."
-        actions={canEdit && <Button size="lg" onClick={() => setEditing("new")}><Plus aria-hidden /> Add vehicle</Button>}
+        actions={canEdit && <Button onClick={() => setEditing("new")}><Plus aria-hidden /> Add vehicle</Button>}
       />
       <ErrorNote message={error} />
 
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div role="tablist" aria-label="Filter by status" className="scroll-x -mx-1 flex gap-1 overflow-x-auto px-1">
+      <div className="mb-5 flex flex-col gap-3 border-b pb-4 lg:flex-row lg:items-center lg:pb-0">
+        <div role="tablist" aria-label="Filter by status" className="scroll-x flex gap-5 overflow-x-auto">
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -168,19 +163,19 @@ export default function VehiclesPage() {
               aria-selected={filter === f.id}
               onClick={() => { setFilter(f.id); setPage(0); }}
               className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                filter === f.id && "bg-foreground text-background hover:bg-foreground hover:text-background",
+                "inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                filter === f.id && "border-foreground font-medium text-foreground",
               )}
             >
               {f.text}
-              <span className={cn("tabular t-micro rounded-full px-1.5", filter === f.id ? "bg-background/20" : "bg-muted")}>{counts[f.id]}</span>
+              <span className="tabular t-small text-muted-foreground">{counts[f.id]}</span>
             </button>
           ))}
         </div>
         <div className="flex flex-1 items-center gap-2 lg:justify-end">
           <div className="relative min-w-0 flex-1 lg:max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Search make, model, colour…" aria-label="Search vehicles" className="pl-9" />
+            <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Search make, model or colour" aria-label="Search vehicles" className="pl-9" />
           </div>
           <Select items={SORT_ITEMS} value={sort} onValueChange={(v) => v && setSort(v as Sort)}>
             <SelectTrigger aria-label="Sort vehicles" className="h-10 w-48 shrink-0"><SelectValue /></SelectTrigger>
@@ -192,32 +187,44 @@ export default function VehiclesPage() {
       </div>
 
       {loading && !data ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" role="status" aria-label="Loading vehicles">
-          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-80 rounded-2xl" />)}
+        <div className="space-y-2" role="status" aria-label="Loading vehicles">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16 rounded-md" />)}
         </div>
       ) : shown.length === 0 ? (
-        <div className="surface">
-          <EmptyState
-            icon={CarFront}
-            title={data?.length ? "No vehicles match" : "No vehicles yet"}
-            description={data?.length ? "Try another status or clear the search." : "Add the showroom's real inventory so the assistant and the website can show it."}
-            action={canEdit && !data?.length ? <Button onClick={() => setEditing("new")}><Plus aria-hidden /> Add the first vehicle</Button> : undefined}
-          />
-        </div>
+        <EmptyState
+          icon={CarFront}
+          title={data?.length ? "No vehicles match" : "No vehicles yet"}
+          description={data?.length ? "Try another status or clear the search." : "Add the showroom's real inventory so the assistant and the website can show it."}
+          action={canEdit && !data?.length ? <Button onClick={() => setEditing("new")}><Plus aria-hidden /> Add the first vehicle</Button> : undefined}
+        />
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-label="Vehicles">
-          {shown.map((v) => (
-            <li key={v.id} className="contents">
-              <VehicleCard
-                v={v}
-                canEdit={canEdit}
-                onEdit={() => setEditing(v)}
-                onDeactivate={() => setDeactivating(v)}
-                onChange={(patch) => void mutate(() => adminApi.updateVehicle(v.id, patch))}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Vehicles</caption>
+            <thead className="border-b bg-muted/50 text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-2.5 pl-3 font-medium"><span className="sr-only">Photo</span></th>
+                <th scope="col" className="py-2.5 pr-4 font-medium">Vehicle</th>
+                <th scope="col" className="hidden py-2.5 pr-4 font-medium md:table-cell">Price</th>
+                <th scope="col" className="hidden py-2.5 pr-4 font-medium lg:table-cell">Details</th>
+                <th scope="col" className="py-2.5 pr-4 font-medium">Status</th>
+                {canEdit && <th scope="col" className="py-2.5 pr-3 text-right font-medium"><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((v) => (
+                <VehicleRow
+                  key={v.id}
+                  v={v}
+                  canEdit={canEdit}
+                  onEdit={() => setEditing(v)}
+                  onDeactivate={() => setDeactivating(v)}
+                  onChange={(patch) => void mutate(() => adminApi.updateVehicle(v.id, patch))}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {visible.length > PAGE_SIZE && (

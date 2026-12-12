@@ -117,3 +117,13 @@ A floating "Talk to AutoMate AI" button is now fixed at the bottom-right (icon o
 Evidence: `qa/home3d/` holds the hero and full-page shots at desktop, tablet and mobile in light and dark, and two angles of the car (`car-a.png`, `car-b.png`). No horizontal overflow at any size. ESLint clean, 37 unit tests and the production build pass, and the 76 drawer and launcher checks still pass.
 
 Limits: the car is a stylised model, not a photoreal one. Rendering was checked in headless Edge with software WebGL; real GPU performance on low-end phones was not measured. The screenshots were taken with reduced motion, so rotation itself was checked by dragging, not by watching the idle turn.
+
+## Follow-up: design correction, removing the generated look
+
+Direction and diagnosis: `frontend-design-correction.md`. Before shots (the previous design): `qa/restraint/before/`. After shots: `qa/restraint/after/`.
+
+Changed: neutral palette with one blue for actions, no gradients, glows, blobs, halos, chips, pills, icon tiles, ghost numerals, entrance or idle animation; one 6 to 8px radius scale; hairlines instead of shadows; Corben reserved for the wordmark, the home headline and page titles; the 3D car (and the three.js dependency) replaced by a photograph of real stock; the public sections are typographic rows, not repeated cards; the dashboard is lists and a table, status is small text with a dot.
+
+Checks run on the local demo (mock LLM, SQLite): ESLint, `tsc`, 37 unit tests and the production build pass; 76 of 76 drawer checks and the fixed-launcher checks pass (the old "breathing animation" check now asserts there is no idle animation). Screenshots reviewed: home desktop and mobile in light and dark, admin overview, vehicles, inbox, test drives, documents and login, and the assistant drawer.
+
+Not covered: tablet and mobile admin screens were re-rendered but only the home page and desktop admin were inspected closely in this pass; no real-device testing. Owner review is still pending, so the UI/UX tracker tasks stay unticked.
