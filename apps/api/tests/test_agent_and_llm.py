@@ -4,7 +4,9 @@ from app.agents.graph import build_agent, run_agent
 from app.agents.prompts import SYSTEM_PROMPT
 from app.core.config import Settings
 from app.core.errors import AIRateLimitedError, AIServiceUnavailableError
-from app.services.llm import ChatTurn, GeminiClient, LLMResponse
+from app.models.conversation import Message
+from app.services.llm import ChatTurn, GeminiClient, LLMResponse, backoff_delay, get_llm_client, quota_cooldown
+from app.tools import tool_specs
 
 
 class RecordingLLM:
@@ -83,6 +85,8 @@ def _gemini_with(behaviour, fallback_models=None, retries=2):
     client._models = ["primary", *(fallback_models or [])]
     client._retries = retries
     client._backoff = 0
+    client._budget = 30.0
+    client._cooling = {}
     client.calls = []
 
     class Models:
@@ -252,3 +256,78 @@ def test_health_reports_admin_config_without_values(client):
     assert (auth["supabase_url_set"], auth["supabase_url_valid"], auth["publishable_key_set"]) == (True, True, True)
     assert "env_seen" not in auth
     assert "sb_publishable_test" not in str(body)
+
+
+# ---------- quota cooldown, time budget and fallback safety ----------------------------------
+
+def _api_error(code, details=None):
+    from google.genai import errors
+
+    return errors.APIError(code, {"error": {"code": code, "message": "x", "details": details or []}})
+
+
+def test_an_exhausted_model_is_left_alone_until_its_retry_delay_passes():
+    def behaviour(model, n):
+        if model == "primary":
+            raise _api_error(429, [{"retryDelay": "40s"}])
+        return _FakeResponse("ok")
+
+    client = _gemini_with(behaviour, fallback_models=["backup"])
+    for _ in range(3):
+        assert client.generate("sys", [ChatTurn("user", "hi")]).text == "ok"
+    assert client.calls == ["primary", "backup", "backup", "backup"]
+
+
+def test_when_every_model_is_out_of_quota_no_further_calls_are_made():
+    def behaviour(model, n):
+        raise _api_error(429, [{"retryDelay": "40s"}])
+
+    client = _gemini_with(behaviour, fallback_models=["backup"])
+    for _ in range(3):
+        with pytest.raises(AIRateLimitedError) as caught:
+            client.generate("sys", [ChatTurn("user", "hi")])
+        assert 1 <= caught.value.retry_after <= 40
+    assert client.calls == ["primary", "backup"]
+
+
+def test_quota_cooldown_reads_the_providers_hint():
+    assert quota_cooldown([{"retryDelay": "25s"}]) == 25
+    assert quota_cooldown([{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]) == 900
+    assert quota_cooldown(None) == 60
+    assert 0.5 <= backoff_delay(1.0, 1) <= 1.5 and 2.0 <= backoff_delay(1.0, 3) <= 6.0
+
+
+def test_attempts_stop_when_the_time_budget_is_used_up():
+    def behaviour(model, n):
+        raise _api_error(503)
+
+    client = _gemini_with(behaviour, fallback_models=["backup", "third"])
+    client._budget = 0
+    with pytest.raises(AIServiceUnavailableError):
+        client.generate("sys", [ChatTurn("user", "hi")])
+    assert client.calls == ["primary"]
+
+
+def test_the_fallback_model_gets_the_same_instructions_and_tools():
+    seen = []
+
+    def behaviour(model, n):
+        config = client.last_kwargs["config"]
+        seen.append((config.system_instruction, [d.name for d in config.tools[0].function_declarations]))
+        if model == "primary":
+            raise _api_error(429)
+        return _FakeResponse("ok")
+
+    client = _gemini_with(behaviour, fallback_models=["backup"])
+    client.generate("rules", [ChatTurn("user", "book it")], tool_specs())
+    assert seen[0] == seen[1] and "confirm_test_drive" in seen[1][1]
+
+
+def test_both_models_failing_gives_an_error_and_stores_no_reply(app, client, db, session_id):
+    def behaviour(model, n):
+        raise _api_error(503)
+
+    app.dependency_overrides[get_llm_client] = lambda: _gemini_with(behaviour, fallback_models=["backup"])
+    res = client.post("/api/chat", json={"message": "hi", "session_id": session_id})
+    assert res.status_code == 503 and res.json()["error"]["code"] == "ai_unavailable"
+    assert [m.role for m in db.query(Message).all()] == ["user"]

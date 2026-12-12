@@ -8,6 +8,7 @@ tools against the database (app/tools) and feeds the results back. After
 `max_rounds` tool rounds the model must answer in text.
 """
 
+import time
 from datetime import datetime
 from typing import TypedDict
 from zoneinfo import ZoneInfo
@@ -16,6 +17,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agents.prompts import SYSTEM_PROMPT, TOOLS_PROMPT
 from app.core.config import get_settings
+from app.core.errors import AIServiceUnavailableError
 from app.services.llm import ChatTurn, LLMClient, LLMResponse, ToolResult, Turn
 from app.tools import ToolContext, run_tool, tool_specs
 
@@ -25,6 +27,7 @@ class AgentState(TypedDict, total=False):
     history: list[Turn]
     steps: list[Turn]
     rounds: int
+    started: float
     reply: str
 
 
@@ -52,12 +55,14 @@ def build_agent(llm: LLMClient, max_history: int = 20, ctx: ToolContext | None =
         # Gemini expects the conversation to start with a user turn.
         while trimmed and trimmed[0].role != "user":
             trimmed = trimmed[1:]
-        return {"history": trimmed, "steps": [], "rounds": 0}
+        return {"history": trimmed, "steps": [], "rounds": 0, "started": time.monotonic()}
 
     def agent(state: AgentState) -> AgentState:
         steps = state.get("steps") or []
         allow_tools = specs if specs and state.get("rounds", 0) < max_rounds else None
         prompt = build_system_prompt(state.get("channel", "website"), with_tools=bool(specs))
+        if steps and time.monotonic() - state["started"] > get_settings().ai_time_budget_seconds:
+            raise AIServiceUnavailableError()  # a saved booking is still reported to the customer
         response = llm.generate(prompt, [*state["history"], *steps], allow_tools)
         if not allow_tools:
             response.tool_calls = []

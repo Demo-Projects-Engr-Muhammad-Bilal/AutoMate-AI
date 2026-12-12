@@ -11,6 +11,7 @@ A conversation sent to the model is a list of `Turn`s:
 
 import json
 import logging
+import random
 import re
 import time
 from dataclasses import dataclass, field
@@ -21,6 +22,28 @@ from app.core.config import get_settings
 from app.core.errors import AIRateLimitedError, AIServiceUnavailableError
 
 logger = logging.getLogger(__name__)
+
+
+# How long a model is skipped after it reports a quota error without saying when to come back.
+DEFAULT_COOLDOWN_SECONDS = 60.0
+DAILY_QUOTA_COOLDOWN_SECONDS = 15 * 60.0
+MAX_COOLDOWN_SECONDS = 60 * 60.0
+
+
+def quota_cooldown(details: object) -> float:
+    """Seconds to leave a rate-limited model alone, from Gemini's error details when present."""
+    text = str(details)
+    if "PerDay" in text:  # a daily quota will not recover in a minute
+        return DAILY_QUOTA_COOLDOWN_SECONDS
+    found = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"](\d+(?:\.\d+)?)s", text)
+    if found:
+        return min(max(float(found[1]), 1.0), MAX_COOLDOWN_SECONDS)
+    return DEFAULT_COOLDOWN_SECONDS
+
+
+def backoff_delay(base: float, attempt: int) -> float:
+    """Exponential with jitter, so callers that failed together do not retry together."""
+    return base * 2 ** (attempt - 1) * random.uniform(0.5, 1.5)
 
 
 @dataclass(frozen=True)
@@ -81,6 +104,7 @@ class GeminiClient:
         fallback_models: list[str] | None = None,
         retries_per_model: int = 2,
         backoff_seconds: float = 1.0,
+        budget_seconds: float = 30.0,
     ):
         from google import genai
         from google.genai import types
@@ -90,6 +114,8 @@ class GeminiClient:
         self._models = [model, *[m for m in (fallback_models or []) if m != model]]
         self._retries = max(1, retries_per_model)
         self._backoff = backoff_seconds
+        self._budget = budget_seconds  # no new attempt is started after this long
+        self._cooling: dict[str, float] = {}  # model -> monotonic time it may be tried again
         self._client = genai.Client(
             api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000))
         )
@@ -174,10 +200,18 @@ class GeminiClient:
             models.remove(used)
             models.insert(0, used)
 
+        started = time.monotonic()
+        available = [m for m in models if self._cooling.get(m, 0.0) <= started]
+        if not available:  # every model is out of quota: do not add to the load
+            raise self._rate_limited(models)
+
         last_error: Exception | None = None
-        rate_limited = False
-        for model in models:
+        rate_limited = len(available) < len(models)
+        for model in available:
             for attempt in range(1, self._retries + 1):
+                if last_error is not None and time.monotonic() - started >= self._budget:
+                    logger.warning("Gemini time budget used up after %.0fs", time.monotonic() - started)
+                    break
                 try:
                     response = self._client.models.generate_content(model=model, contents=contents, config=config)
                 except genai_errors.APIError as exc:
@@ -187,13 +221,19 @@ class GeminiClient:
                     last_error = exc
                     if status == 429:
                         rate_limited = True
+                        cooldown = quota_cooldown(getattr(exc, "details", None))
+                        self._cooling[model] = time.monotonic() + cooldown
+                        logger.warning("Gemini quota reached model=%s; skipping it for %.0fs", model, cooldown)
                         break  # quota is per model: try the next model, don't hammer this one
                     if status in self.RETRYABLE_STATUS and attempt < self._retries:
-                        time.sleep(self._backoff * attempt)
+                        time.sleep(backoff_delay(self._backoff, attempt))
                         continue
                     if status in self.RETRYABLE_STATUS or status == 404:
                         break  # overloaded or unknown model: try the next model
-                    raise AIServiceUnavailableError() from exc  # 400/401/403: retrying won't help
+                    # 400/401/403: a problem with the key or the request. Retrying won't help.
+                    logger.error("Gemini permanent error model=%s status=%s: check GEMINI_API_KEY and settings",
+                                 model, status)
+                    raise AIServiceUnavailableError() from exc
                 except Exception as exc:  # network errors, timeouts
                     logger.warning("Gemini request failed model=%s: %s", model, type(exc).__name__)
                     last_error = exc
@@ -208,9 +248,17 @@ class GeminiClient:
                     last_error = None
                     break
 
+        logger.error("No Gemini model answered (%s)", "quota" if rate_limited else "temporary failure")
         if rate_limited:
-            raise AIRateLimitedError() from last_error
+            raise self._rate_limited(models) from last_error
         raise AIServiceUnavailableError() from last_error
+
+    def _rate_limited(self, models: list[str]) -> AIRateLimitedError:
+        error = AIRateLimitedError()
+        until = [self._cooling[m] for m in models if m in self._cooling]
+        if until:
+            error.retry_after = max(1, int(min(until) - time.monotonic()))
+        return error
 
 
 class MockLLMClient:
@@ -263,4 +311,5 @@ def get_llm_client() -> LLMClient:
         settings.gemini_model,
         settings.gemini_timeout_seconds,
         fallback_models=settings.gemini_fallback_model_list,
+        budget_seconds=settings.ai_time_budget_seconds,
     )

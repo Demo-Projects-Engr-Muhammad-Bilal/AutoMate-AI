@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     # Tried in order when the primary model is overloaded (503), rate limited or unavailable.
     gemini_fallback_models: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: float = 20.0
+    # Seconds one customer message may spend on the model before no further calls are started.
+    ai_time_budget_seconds: float = Field(default=45.0, ge=5.0, le=120.0)
 
     # Comma-separated list of allowed browser origins.
     cors_origins: str = "http://localhost:3000"
