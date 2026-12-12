@@ -29,10 +29,10 @@ export default function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Inbox" description="Website and WhatsApp conversations in one place. Claiming a conversation pauses the AI until you hand it back." />
+      <PageHeader compact title="Inbox" description="Website and WhatsApp customers in one place. Claiming a conversation pauses the AI until you hand it back." />
       <ErrorNote message={error} />
-      <div className="grid h-[calc(100dvh-14rem)] min-h-[28rem] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border bg-card md:grid-cols-[22rem_minmax(0,1fr)]">
-        <div className={cn("min-h-0 border-r", selected && "hidden md:block")}>
+      <div className="surface grid h-[calc(100dvh-11.5rem)] min-h-[30rem] grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className={cn("min-h-0 min-w-0 border-r", selected && "hidden lg:block")}>
           <ConversationList
             items={data}
             loading={loading}
@@ -46,7 +46,7 @@ export default function InboxPage() {
             onQuery={setQuery}
           />
         </div>
-        <div className={cn("min-h-0", !selected && "hidden md:block")}>
+        <div className={cn("min-h-0 min-w-0", !selected && "hidden lg:block")}>
           {selected ? (
             <ThreadPanel key={selected} id={selected} onBack={() => setSelected(null)} onChanged={reload} />
           ) : (

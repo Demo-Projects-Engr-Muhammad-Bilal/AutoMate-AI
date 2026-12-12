@@ -262,7 +262,14 @@ export interface KnowledgeDocument {
   updated_at: string;
 }
 
+export interface DailyConversations {
+  date: string;
+  website: number;
+  whatsapp: number;
+}
+
 export interface Overview {
+  daily?: DailyConversations[];
   vehicles: Record<string, number>;
   test_drives: Record<string, number>;
   conversations: Record<string, number>;

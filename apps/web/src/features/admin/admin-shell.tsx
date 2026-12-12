@@ -3,9 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarCheck, CarFront, ChevronsUpDown, FileText, Inbox, LayoutDashboard, LogOut, TriangleAlert } from "lucide-react";
+import { CalendarCheck, CarFront, ChevronsUpDown, ExternalLink, FileText, Inbox, LayoutDashboard, LogOut, TriangleAlert } from "lucide-react";
 
-import { ThemeProvider, ThemeToggle } from "@/components/theme-provider";
+import { Wordmark } from "@/components/brand";
+
+import { ThemeToggle } from "@/components/theme-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -16,6 +18,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -39,22 +42,38 @@ interface NavItem {
   minRole?: AdminRole;
 }
 
-const NAV: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/conversations", label: "Inbox", icon: Inbox },
-  { href: "/admin/test-drives", label: "Test drives", icon: CalendarCheck },
-  { href: "/admin/vehicles", label: "Vehicles", icon: CarFront },
-  { href: "/admin/documents", label: "Knowledge base", icon: FileText, minRole: "admin" },
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/conversations", label: "Inbox", icon: Inbox },
+    ],
+  },
+  {
+    label: "Showroom",
+    items: [
+      { href: "/admin/vehicles", label: "Vehicles", icon: CarFront },
+      { href: "/admin/test-drives", label: "Test drives", icon: CalendarCheck },
+      { href: "/admin/documents", label: "Knowledge base", icon: FileText, minRole: "admin" },
+    ],
+  },
 ];
+
+const SECTION_TITLES: Record<string, string> = {
+  "/admin": "Overview",
+  "/admin/conversations": "Inbox",
+  "/admin/vehicles": "Vehicles",
+  "/admin/test-drives": "Test drives",
+  "/admin/documents": "Knowledge base",
+};
 
 /** Admin area: theme and auth context, route guard and the responsive sidebar layout. */
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <Guard>{children}</Guard>
-      </AuthProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <Guard>{children}</Guard>
+    </AuthProvider>
   );
 }
 
@@ -81,17 +100,30 @@ function Guard({ children }: { children: ReactNode }) {
 }
 
 function Layout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const section = SECTION_TITLES[pathname] ?? "Showroom admin";
   return (
     <SidebarProvider>
+      <a href="#main" className="sr-only z-50 rounded-lg bg-card px-3 py-2 text-sm shadow-raised focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+        Skip to content
+      </a>
       <AppSidebar />
-      <SidebarInset className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur">
+      <SidebarInset className="min-w-0 bg-background">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md">
           <SidebarTrigger aria-label="Toggle navigation" />
           <Separator orientation="vertical" className="mx-1 h-5" />
-          <p className="flex-1 truncate text-sm font-medium text-muted-foreground">Showroom admin</p>
+          <p className="flex-1 truncate text-sm font-medium">{section}</p>
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+          >
+            View website <ExternalLink className="size-3.5" aria-hidden />
+          </a>
           <ThemeToggle />
         </header>
-        <main id="main" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] flex-1 p-4 outline-none sm:p-6 lg:p-8">
           {children}
         </main>
       </SidebarInset>
@@ -99,16 +131,16 @@ function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** Customers waiting for a person, polled lightly so the nav shows what needs attention. */
-function useWaitingCount(): number {
-  const [count, setCount] = useState(0);
+/** Counts of work waiting, polled lightly so the nav shows what needs attention. */
+function useNavCounts(): Record<string, number> {
+  const [count, setCount] = useState<Record<string, number>>({});
   useEffect(() => {
     let cancelled = false;
     const load = () => {
       if (document.visibilityState === "hidden") return;
       adminApi
         .overview()
-        .then((o) => !cancelled && setCount(o.conversations.handover ?? 0))
+        .then((o) => !cancelled && setCount({ "/admin/conversations": o.conversations.handover ?? 0, "/admin/test-drives": o.test_drives.new ?? 0 }))
         .catch(() => undefined);
     };
     load();
@@ -125,45 +157,54 @@ function AppSidebar() {
   const pathname = usePathname();
   const { can } = useAuth();
   const { isMobile, setOpenMobile } = useSidebar();
-  const waiting = useWaitingCount();
+  const counts = useNavCounts();
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <Link href="/admin" className="flex items-center gap-2 px-2 py-1.5 font-semibold tracking-tight">
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <CarFront className="size-4" aria-hidden />
-          </span>
-          <span className="truncate group-data-[collapsible=icon]:hidden">AutoMate AI</span>
+      <SidebarHeader className="px-3 pt-4 pb-2">
+        <Link href="/admin" aria-label="AutoMate AI home" className="rounded-lg px-1 py-1 outline-none">
+          <span className="group-data-[collapsible=icon]:hidden"><Wordmark /></span>
+          <span className="hidden group-data-[collapsible=icon]:inline"><Wordmark compact /></span>
         </Link>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu aria-label="Admin navigation">
-              {NAV.filter((item) => !item.minRole || can(item.minRole)).map(({ href, label, icon: Icon }) => {
-                const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
-                return (
-                  <SidebarMenuItem key={href}>
-                    <SidebarMenuButton
-                      isActive={active}
-                      tooltip={label}
-                      render={<Link href={href} aria-current={active ? "page" : undefined} onClick={() => isMobile && setOpenMobile(false)} />}
-                    >
-                      <Icon aria-hidden />
-                      <span>{label}</span>
-                    </SidebarMenuButton>
-                    {href === "/admin/conversations" && waiting > 0 && (
-                      <SidebarMenuBadge aria-label={`${waiting} waiting for a person`}>{waiting}</SidebarMenuBadge>
-                    )}
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      <SidebarContent className="px-1.5">
+        {NAV_GROUPS.map((group) => {
+          const items = group.items.filter((item) => !item.minRole || can(item.minRole));
+          if (items.length === 0) return null;
+          return (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel className="px-2 text-xs font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu aria-label={group.label}>
+                  {items.map(({ href, label, icon: Icon }) => {
+                    const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
+                    const n = counts[href] ?? 0;
+                    return (
+                      <SidebarMenuItem key={href}>
+                        <SidebarMenuButton
+                          isActive={active}
+                          tooltip={label}
+                          className="h-10 gap-3 rounded-xl px-3 text-[0.9375rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground"
+                          render={<Link href={href} aria-current={active ? "page" : undefined} onClick={() => isMobile && setOpenMobile(false)} />}
+                        >
+                          <Icon aria-hidden className="size-[1.125rem]" />
+                          <span>{label}</span>
+                        </SidebarMenuButton>
+                        {n > 0 && (
+                          <SidebarMenuBadge className="rounded-full bg-brass px-2 text-brass-foreground" aria-label={`${n} waiting`}>
+                            {n}
+                          </SidebarMenuBadge>
+                        )}
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border p-2">
         <UserMenu />
       </SidebarFooter>
       <SidebarRail />
@@ -210,14 +251,14 @@ function UserMenu() {
 
 // ---------- shared page pieces ----------
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, compact = false }: { title: string; description?: string; actions?: ReactNode; compact?: boolean }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+    <div className={compact ? "mb-4 flex flex-wrap items-end justify-between gap-3" : "mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8"}>
+      <div className="min-w-0">
+        <h1 className={compact ? "t-h1 !text-[1.75rem]" : "t-h1"}>{title}</h1>
+        {description && <p className={compact ? "mt-1 max-w-2xl text-sm text-muted-foreground" : "mt-2 max-w-2xl text-[0.9375rem] text-muted-foreground"}>{description}</p>}
       </div>
-      {actions}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -225,31 +266,44 @@ export function PageHeader({ title, description, actions }: { title: string; des
 export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <Alert role="alert" className="mb-4 border-danger/30 bg-danger/10 text-danger">
+    <Alert role="alert" className="mb-4 rounded-xl border-danger/30 bg-danger/10 text-danger">
       <TriangleAlert aria-hidden />
       <AlertDescription className="text-danger">{message}</AlertDescription>
     </Alert>
   );
 }
 
-export function EmptyState({ icon: Icon, title, description }: { icon?: typeof Inbox; title: string; description?: string }) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: typeof Inbox;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
   return (
-    <div className="grid place-items-center gap-1 px-4 py-12 text-center">
-      {Icon && <Icon className="mb-1 size-8 text-muted-foreground/60" aria-hidden />}
-      <p className="text-sm font-medium">{title}</p>
+    <div className="grid place-items-center gap-2 px-4 py-14 text-center">
+      {Icon && (
+        <span className="mb-1 grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
+          <Icon className="size-6" aria-hidden />
+        </span>
+      )}
+      <p className="t-h3">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
 
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="space-y-2 p-3" role="status" aria-label="Loading">
+    <div className="space-y-2.5 p-4" role="status" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-10 w-full" />
+        <Skeleton key={i} className="h-12 w-full rounded-xl" />
       ))}
     </div>
   );
 }
-
-

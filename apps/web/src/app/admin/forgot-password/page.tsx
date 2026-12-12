@@ -1,9 +1,10 @@
+import { AuthLayout } from "@/features/admin/auth-layout";
 import { ForgotPasswordForm } from "@/features/admin/password-forms";
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-background px-5">
+    <AuthLayout>
       <ForgotPasswordForm />
-    </div>
+    </AuthLayout>
   );
 }

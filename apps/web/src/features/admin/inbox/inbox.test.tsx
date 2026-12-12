@@ -71,7 +71,7 @@ describe("ThreadPanel", () => {
     renderThread();
 
     await user.click(await screen.findByRole("button", { name: /^Claim/ }));
-    expect(await screen.findByText(/AI is paused/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/AI is paused/i)).length).toBeGreaterThan(0);
     await user.type(screen.getByLabelText("Reply to customer"), "Hi, this is the showroom.");
     await user.click(screen.getByRole("button", { name: "Send reply" }));
 
@@ -132,7 +132,7 @@ describe("ConversationList", () => {
     expect(screen.getByText("+923001234567")).toBeInTheDocument();
     expect(screen.getByText("Visitor 3456")).toBeInTheDocument();
     expect(screen.getByLabelText("Customer is waiting for a reply")).toBeInTheDocument();
-    expect(screen.getByText("agent@showroom.test")).toBeInTheDocument();
+    expect(screen.getByText("agent")).toBeInTheDocument(); // assignee shown as the local part of the email
     expect(screen.getByLabelText("WhatsApp")).toBeInTheDocument();
     expect(screen.getByLabelText("Website")).toBeInTheDocument();
   });

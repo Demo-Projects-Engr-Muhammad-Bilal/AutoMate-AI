@@ -3,32 +3,20 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CarFront } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { adminLogin, errorMessage } from "@/lib/admin-api";
 
 export function AuthCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <div className="mb-2 flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <CarFront className="size-4" aria-hidden />
-          </span>
-          <span className="text-sm font-semibold tracking-tight">AutoMate AI</span>
-        </div>
-        <CardTitle>
-          <h1 className="text-lg font-semibold">{title}</h1>
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <div className="rise-in">
+      <h1 className="t-h1">{title}</h1>
+      <p className="mt-2 mb-7 text-[0.9375rem] text-muted-foreground">{description}</p>
+      {children}
+    </div>
   );
 }
 
@@ -55,7 +43,7 @@ export function LoginForm() {
   }
 
   return (
-    <AuthCard title="Showroom admin" description="Sign in with your staff account">
+    <AuthCard title="Welcome back" description="Sign in with your staff account to manage the showroom.">
       <form onSubmit={submit} className="space-y-4">
         <Field>
           Email
@@ -70,7 +58,7 @@ export function LoginForm() {
             <AlertDescription className="text-danger">{error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" className="h-9 w-full" disabled={busy}>
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? "Signing in… (the server may take a minute to wake up)" : "Sign in"}
         </Button>
         <p className="text-center text-xs">

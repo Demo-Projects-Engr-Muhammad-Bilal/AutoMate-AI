@@ -82,50 +82,65 @@ export function VehicleForm({
 
   const v = initial;
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-border sm:grid-cols-2 lg:grid-cols-4">
-      <h2 className="text-base font-semibold sm:col-span-2 lg:col-span-4">{v ? `Edit ${v.make} ${v.model}` : "Add a vehicle"}</h2>
-      <Field>Make *<Input name="make" required maxLength={60} defaultValue={v?.make} /></Field>
-      <Field>Model *<Input name="model" required maxLength={60} defaultValue={v?.model} /></Field>
-      <Field>Variant<Input name="variant" maxLength={80} defaultValue={v?.variant ?? ""} /></Field>
-      <Field>Model year *<Input name="model_year" type="number" required min={1950} max={2100} defaultValue={v?.model_year} /></Field>
-      <Field>Price *<Input name="price" type="number" required min={0} step="0.01" defaultValue={v ? Number(v.price) : undefined} /></Field>
-      <Field>Currency *<Input name="currency" required pattern="[A-Za-z]{3}" maxLength={3} defaultValue={v?.currency ?? "PKR"} /></Field>
-      <Field>Transmission *
-        <NativeSelect name="transmission" required defaultValue={v?.transmission ?? "automatic"}>
-          {TRANSMISSIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </NativeSelect>
-      </Field>
-      <Field>Fuel *
-        <NativeSelect name="fuel_type" required defaultValue={v?.fuel_type ?? "petrol"}>
-          {FUELS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </NativeSelect>
-      </Field>
-      <Field>Condition *
-        <NativeSelect name="condition" required defaultValue={v?.condition ?? "used"}>
-          {CONDITIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </NativeSelect>
-      </Field>
-      <Field>Availability *
-        <NativeSelect name="availability" required defaultValue={v?.availability ?? "available"}>
-          {AVAILABILITY.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-        </NativeSelect>
-      </Field>
-      <Field>Mileage (km)<Input name="mileage_km" type="number" min={0} defaultValue={v?.mileage_km ?? 0} /></Field>
-      <Field>Body type<Input name="body_type" maxLength={30} placeholder="SUV, Sedan…" defaultValue={v?.body_type ?? ""} /></Field>
-      <Field>Colour<Input name="color" maxLength={40} defaultValue={v?.color ?? ""} /></Field>
-      <Field className="sm:col-span-2 lg:col-span-3">Description
-        <Textarea name="description" maxLength={5000} rows={3} defaultValue={v?.description ?? ""} />
-      </Field>
-      <Field className="sm:col-span-2">Specifications (one &quot;Name: value&quot; per line)
-        <Textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={4} placeholder={"Engine: 1.6L\nSeats: 5"} />
-      </Field>
-      <div className="grid gap-1 text-xs font-medium text-muted-foreground sm:col-span-2">
-        Images
-        <ImageUploader images={images} onChange={setImages} onBusyChange={setUploading} />
+    <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-5 pb-6 sm:px-6">
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="t-h3 mb-3">Vehicle</legend>
+          <Field>Make *<Input name="make" required maxLength={60} defaultValue={v?.make} /></Field>
+          <Field>Model *<Input name="model" required maxLength={60} defaultValue={v?.model} /></Field>
+          <Field>Variant<Input name="variant" maxLength={80} defaultValue={v?.variant ?? ""} /></Field>
+          <Field>Model year *<Input name="model_year" type="number" required min={1950} max={2100} defaultValue={v?.model_year} /></Field>
+          <Field>Body type<Input name="body_type" maxLength={30} placeholder="SUV, Sedan…" defaultValue={v?.body_type ?? ""} /></Field>
+          <Field>Colour<Input name="color" maxLength={40} defaultValue={v?.color ?? ""} /></Field>
+        </fieldset>
+
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="t-h3 mb-3">Price and status</legend>
+          <Field>Price *<Input name="price" type="number" required min={0} step="0.01" defaultValue={v ? Number(v.price) : undefined} /></Field>
+          <Field>Currency *<Input name="currency" required pattern="[A-Za-z]{3}" maxLength={3} defaultValue={v?.currency ?? "PKR"} /></Field>
+          <Field>Availability *
+            <NativeSelect name="availability" required defaultValue={v?.availability ?? "available"}>
+              {AVAILABILITY.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field>Condition *
+            <NativeSelect name="condition" required defaultValue={v?.condition ?? "used"}>
+              {CONDITIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+            </NativeSelect>
+          </Field>
+        </fieldset>
+
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="t-h3 mb-3">Specifications</legend>
+          <Field>Transmission *
+            <NativeSelect name="transmission" required defaultValue={v?.transmission ?? "automatic"}>
+              {TRANSMISSIONS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field>Fuel *
+            <NativeSelect name="fuel_type" required defaultValue={v?.fuel_type ?? "petrol"}>
+              {FUELS.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field>Mileage (km)<Input name="mileage_km" type="number" min={0} defaultValue={v?.mileage_km ?? 0} /></Field>
+          <span className="hidden sm:block" />
+          <Field className="sm:col-span-2">Description
+            <Textarea name="description" maxLength={5000} rows={3} defaultValue={v?.description ?? ""} />
+          </Field>
+          <Field className="sm:col-span-2">Other specifications (one &quot;Name: value&quot; per line)
+            <Textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={4} placeholder={"Engine: 1.6L\nSeats: 5"} />
+          </Field>
+        </fieldset>
+
+        <fieldset className="grid gap-3">
+          <legend className="t-h3 mb-3">Photos</legend>
+          <p className="-mt-1 text-sm text-muted-foreground">The first photo is the cover shown on the website and in chat.</p>
+          <ImageUploader images={images} onChange={setImages} onBusyChange={setUploading} />
+        </fieldset>
       </div>
-      <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
-        <Button type="submit" disabled={busy || uploading}>{busy ? "Saving…" : v ? "Save changes" : "Add vehicle"}</Button>
+      <div className="flex items-center justify-end gap-2 border-t bg-card px-5 py-4 sm:px-6">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={busy || uploading}>{busy ? "Saving…" : uploading ? "Uploading photos…" : v ? "Save changes" : "Add vehicle"}</Button>
       </div>
     </form>
   );

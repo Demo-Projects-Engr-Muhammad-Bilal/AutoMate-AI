@@ -22,7 +22,7 @@ function Thumbnail({ image }: { image: GalleryImage }) {
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
   if (state === "error") {
     return (
-      <span role="img" aria-label={`${image.alt} (could not load)`} className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 text-xs text-stone-500">
+      <span role="img" aria-label={`${image.alt} (could not load)`} className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
         <ImageOff className="size-5" aria-hidden />
         Photo unavailable
       </span>
@@ -61,14 +61,14 @@ export function VehicleGallery({ attachment }: { attachment: MessageAttachment }
 
   return (
     <figure className="mt-2 w-72 max-w-full sm:w-96" aria-label={`Photos of ${attachment.title}`}>
-      <figcaption className="mb-1.5 text-xs font-medium text-stone-500">{attachment.title}</figcaption>
+      <figcaption className="mb-1.5 text-xs font-medium text-muted-foreground">{attachment.title}</figcaption>
       <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {images.map((im, i) => (
           <li key={im.url} className={images.length === 1 ? "col-span-2 sm:col-span-3" : undefined}>
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="block w-full overflow-hidden rounded-lg bg-stone-200 ring-1 ring-stone-200 transition hover:ring-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+              className="block w-full overflow-hidden rounded-xl bg-muted ring-1 ring-border transition hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               aria-label={`Open ${im.alt}`}
             >
               <Thumbnail image={im} />

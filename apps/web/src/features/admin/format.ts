@@ -14,6 +14,8 @@ export function formatDate(iso: string): string {
 }
 
 export function label(value: string): string {
+  if (value.toLowerCase() === "whatsapp") return "WhatsApp";
+  if (["cvt", "dct", "cng", "lpg", "suv"].includes(value.toLowerCase())) return value.toUpperCase();
   return value.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
@@ -27,7 +29,7 @@ export const STATUS_TONE: Record<string, BadgeTone> = {
   completed: "neutral",
   cancelled: "red",
   active: "green",
-  handover: "red",
+  handover: "brass",
   human: "blue",
   closed: "neutral",
   uploaded: "blue",

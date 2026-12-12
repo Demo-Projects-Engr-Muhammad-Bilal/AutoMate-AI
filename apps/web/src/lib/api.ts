@@ -118,3 +118,28 @@ export function getConversation(conversationId: string, sessionId: string): Prom
   const query = new URLSearchParams({ session_id: sessionId });
   return request<ConversationResponse>(`/api/conversations/${encodeURIComponent(conversationId)}?${query}`);
 }
+
+export interface PublicVehicle {
+  id: string;
+  make: string;
+  model: string;
+  variant: string | null;
+  model_year: number;
+  price: string;
+  currency: string;
+  transmission: string;
+  fuel_type: string;
+  body_type: string | null;
+  mileage_km: number;
+  condition: string;
+  color: string | null;
+  description: string | null;
+  specifications: Record<string, string | number | boolean>;
+  availability: "available" | "reserved" | "sold";
+  images: string[];
+}
+
+/** Active showroom stock, straight from the same inventory the assistant uses. */
+export function listPublicVehicles(): Promise<PublicVehicle[]> {
+  return request<PublicVehicle[]>("/api/vehicles?limit=50", undefined, 30_000);
+}

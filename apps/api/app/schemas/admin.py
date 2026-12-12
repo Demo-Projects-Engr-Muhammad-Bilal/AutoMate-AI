@@ -117,7 +117,14 @@ class DocumentOut(BaseModel):
     updated_at: datetime
 
 
+class DailyConversations(BaseModel):
+    date: str  # ISO date, UTC
+    website: int = 0
+    whatsapp: int = 0
+
+
 class Overview(BaseModel):
+    daily: list[DailyConversations] = []
     vehicles: dict[str, int]
     test_drives: dict[str, int]
     conversations: dict[str, int]

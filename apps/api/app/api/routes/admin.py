@@ -19,6 +19,7 @@ from app.schemas.admin import (
     ForgotPasswordRequest,
     LoginRequest,
     ResetPasswordRequest,
+    DailyConversations,
     Overview,
     RefreshRequest,
     SessionOut,
@@ -118,7 +119,15 @@ def overview(admin: Admin, db: DbSession) -> Overview:
             conversations["handover"] += n
     conversations["last_7_days"] = db.scalar(
         select(func.count()).select_from(Conversation).where(Conversation.created_at >= since)) or 0
+    today = datetime.now(timezone.utc).date()
+    days = {today - timedelta(days=i): DailyConversations(date=(today - timedelta(days=i)).isoformat()) for i in range(6, -1, -1)}
+    for channel, created in db.execute(select(Conversation.channel, Conversation.created_at)
+                                       .where(Conversation.created_at >= since.replace(hour=0, minute=0, second=0, microsecond=0))):
+        point = days.get(created.date())
+        if point is not None and channel in ("website", "whatsapp"):
+            setattr(point, channel, getattr(point, channel) + 1)
     return Overview(
+        daily=list(days.values()),
         vehicles=vsvc.count_vehicles(db),
         test_drives=td.count_by_status(db),
         conversations=conversations,

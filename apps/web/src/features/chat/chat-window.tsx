@@ -23,7 +23,8 @@ const POLL_MS = 5_000;
 
 type PendingMessage = ChatMessage & { failed?: boolean };
 
-export function ChatWindow() {
+/** `prefill.nonce` changes each time a caller wants to drop new text into the composer. */
+export function ChatWindow({ prefill, className }: { prefill?: { text: string; nonce: number }; className?: string }) {
   const [messages, setMessages] = useState<PendingMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -34,6 +35,17 @@ export function ChatWindow() {
   const conversationId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Drop externally supplied text into the composer (adjusting state during render, keyed on the nonce).
+  const [seenNonce, setSeenNonce] = useState<number>();
+  if (prefill && prefill.nonce !== seenNonce) {
+    setSeenNonce(prefill.nonce);
+    setInput(prefill.text.slice(0, MAX_LENGTH));
+  }
+  useEffect(() => {
+    if (prefill) inputRef.current?.focus();
+  }, [prefill]);
 
   // Restore this browser's conversation, if any.
   useEffect(() => {
@@ -168,16 +180,16 @@ export function ChatWindow() {
   return (
     <section
       aria-label="Showroom assistant chat"
-      className="flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_24px_60px_-30px_rgba(28,25,23,0.35)]"
+      className={cn("surface-raised flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-3xl bg-card", className)}
     >
-      <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-4">
+      <header className="flex items-center justify-between gap-3 border-b px-5 py-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-stone-900 text-amber-300">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
             <CarFront className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-semibold text-stone-900">{awaitingTeam ? "Showroom team" : "Showroom assistant"}</p>
-            <p className="text-xs text-stone-500">
+            <p className="font-display text-base font-bold">{awaitingTeam ? "Showroom team" : "Showroom assistant"}</p>
+            <p className="text-xs text-muted-foreground">
               {status === "human"
                 ? "A team member is chatting with you"
                 : status === "handover"
@@ -196,8 +208,8 @@ export function ChatWindow() {
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-6" role="log" aria-live="polite">
         {messages.length === 0 && (
           <div className="mx-auto max-w-sm pt-6 text-center">
-            <p className="text-base font-medium text-stone-900">Hi, how can we help today?</p>
-            <p className="mt-1 text-sm text-stone-500">
+            <p className="t-h3">Hi, how can we help today?</p>
+            <p className="mt-1 text-sm text-muted-foreground">
               Ask about the showroom, the cars you&apos;re considering, or booking a test drive.
             </p>
             <div className="mt-5 flex flex-col gap-2">
@@ -206,7 +218,7 @@ export function ChatWindow() {
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="rounded-xl border border-stone-200 px-4 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-amber-400 hover:bg-amber-50"
+                  className="rounded-xl border bg-card px-4 py-2.5 text-left text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {s}
                 </button>
@@ -222,14 +234,14 @@ export function ChatWindow() {
               className={cn(
                 "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
                 m.role === "user"
-                  ? "whitespace-pre-wrap rounded-br-md bg-stone-900 text-stone-50"
-                  : "rounded-bl-md bg-stone-100 text-stone-800",
+                  ? "whitespace-pre-wrap rounded-br-md bg-primary text-primary-foreground"
+                  : "rounded-bl-md bg-muted text-foreground",
                 m.failed && "opacity-60",
               )}
             >
               {m.role === "assistant" ? (
                 <>
-                  {m.sender === "human" && <p className="mb-1 text-xs font-medium text-stone-500">Showroom team</p>}
+                  {m.sender === "human" && <p className="mb-1 text-xs font-medium text-muted-foreground">Showroom team</p>}
                   <MessageMarkdown content={m.content} />
                   <MessageAttachments attachments={m.attachments} />
                 </>
@@ -241,7 +253,7 @@ export function ChatWindow() {
         ))}
 
         {awaitingTeam && !sending && (
-          <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-900">
+          <p role="status" className="rounded-xl bg-brass/20 px-3 py-2 text-center text-xs text-foreground">
             {status === "human"
               ? "You are now chatting with the showroom team. The assistant is paused."
               : "Your request was passed to the showroom team. They will reply here; you can keep writing."}
@@ -250,17 +262,17 @@ export function ChatWindow() {
 
         {sending && (
           <div className="flex flex-col items-start gap-1.5" aria-label="Assistant is typing">
-            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-stone-100 px-4 py-3.5">
+            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3.5">
               {[0, 150, 300].map((delay) => (
                 <span
                   key={delay}
-                  className="size-1.5 animate-bounce rounded-full bg-stone-400"
+                  className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60"
                   style={{ animationDelay: `${delay}ms` }}
                 />
               ))}
             </div>
             {slow && sending && (
-              <p className="px-1 text-xs text-stone-500">
+              <p className="px-1 text-xs text-muted-foreground">
                 The assistant is starting up. This can take up to a minute the first time.
               </p>
             )}
@@ -270,7 +282,7 @@ export function ChatWindow() {
       </div>
 
       {error && (
-        <div role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-800">
+        <div role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl bg-danger/10 px-3 py-2.5 text-sm text-danger">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">{error}</span>
           {lastFailed && (
@@ -285,18 +297,19 @@ export function ChatWindow() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-stone-200 p-3">
+      <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3">
         <label htmlFor="chat-input" className="sr-only">
           Message
         </label>
         <Textarea
+          ref={inputRef}
           id="chat-input"
           value={input}
           onChange={(e) => setInput(e.target.value.slice(0, MAX_LENGTH))}
           onKeyDown={onKeyDown}
           placeholder="Type your message…"
           rows={1}
-          className="max-h-32 min-h-11 resize-none border-stone-200 bg-stone-50 focus-visible:bg-white"
+          className="max-h-32 min-h-11 resize-none rounded-xl bg-muted/50 focus-visible:bg-card"
           disabled={sending}
         />
         <Button
@@ -304,7 +317,7 @@ export function ChatWindow() {
           size="icon"
           aria-label="Send message"
           disabled={sending || !input.trim()}
-          className="size-11 shrink-0 rounded-xl bg-amber-400 text-stone-900 hover:bg-amber-300"
+          className="size-11 shrink-0 rounded-xl"
         >
           <ArrowUp className="size-5" aria-hidden />
         </Button>

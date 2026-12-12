@@ -204,3 +204,11 @@ def test_inbox_lists_both_channels_with_filters_and_awaiting_flag(client, wa_env
     assert [r["id"] for r in client.get(api(), params={"q": WA_ID[-6:]}, headers=admin_headers).json()] == [str(wa.id)]
     assert client.get(api(), params={"assigned": "unassigned", "status": "handover"}, headers=admin_headers).json()[0]["id"] == str(wa.id)
     assert client.get(api(), params={"assigned": "me"}, headers=admin_headers).json() == []
+
+
+def test_overview_reports_a_seven_day_series_by_channel(client, admin_headers, session_id):
+    chat(client, session_id, "Hello")
+    data = client.get("/api/admin/overview", headers=admin_headers).json()
+    days = data["daily"]
+    assert len(days) == 7 and days[0]["date"] < days[-1]["date"]
+    assert days[-1]["website"] >= 1 and days[-1]["whatsapp"] == 0

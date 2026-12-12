@@ -52,7 +52,7 @@ export function ForgotPasswordForm() {
             <Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           {error && <Message tone="error">{error}</Message>}
-          <Button type="submit" className="h-9 w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</Button>
           <p className="text-center text-xs"><Link href="/admin/login" className="text-primary underline-offset-4 hover:underline">Back to sign in</Link></p>
         </form>
       )}
@@ -122,7 +122,7 @@ export function ResetPasswordForm({ hash }: { hash?: string }) {
             <Input type="password" autoComplete="new-password" required minLength={10} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </Field>
           {error && <Message tone="error">{error}</Message>}
-          <Button type="submit" className="h-9 w-full" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
         </form>
       )}
     </AuthCard>
