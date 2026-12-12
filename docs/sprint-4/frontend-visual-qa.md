@@ -102,3 +102,7 @@ Also: frontend unit tests 37 pass, ESLint and `tsc` clean, production build succ
 - Replies in these screenshots come from a mock assistant, not Gemini.
 - Firefox and Safari scrollbar rendering were not checked; they use the standard `scrollbar-color` properties and degrade to the default bar.
 - Owner review is still pending, so the UI/UX task stays unticked in the tracker.
+
+### Follow-up: fixed assistant launcher
+
+A floating "Talk to AutoMate AI" button is now fixed at the bottom-right (icon only on mobile, with the safe-area inset respected). Rendered check in headless Edge on desktop and mobile: its viewport position is identical at the top of the page and after scrolling 1800px; it opens the same drawer; the drawer covers it while open; focus returns to it on close. The footer has bottom padding so the button never hides footer text. The earlier 76 drawer checks were re-run and still pass. Screenshot: `qa/drawer/desktop-light-6-fixed-launcher-scrolled.png`.

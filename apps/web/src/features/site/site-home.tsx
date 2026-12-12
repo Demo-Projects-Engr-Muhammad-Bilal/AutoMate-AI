@@ -86,10 +86,26 @@ export function SiteHome() {
         <VehicleCatalogue onAsk={ask} />
       </main>
 
+      {/* Fixed launcher: stays put while the page scrolls. It stays mounted (the drawer covers it) so focus can return to it. */}
+      {(
+        <button
+          type="button"
+          onClick={openAssistant}
+          aria-label="Talk to AutoMate AI"
+          className="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 inline-flex h-14 items-center gap-3 rounded-full bg-primary px-4 text-primary-foreground shadow-float transition-[transform,background-color] duration-200 hover:bg-primary/90 focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 motion-safe:hover:-translate-y-0.5 sm:right-8 sm:bottom-8 sm:px-5"
+        >
+          <span className="relative grid size-6 place-items-center">
+            <Sparkles className="size-6" aria-hidden />
+            <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-brass ring-2 ring-primary" aria-hidden />
+          </span>
+          <span className="hidden font-display text-base font-bold whitespace-nowrap sm:inline">Talk to AutoMate AI</span>
+        </button>
+      )}
+
       <AssistantDrawer open={open} onOpenChange={setOpen} prefill={prefill} />
 
       <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 pt-8 pb-24 sm:px-8">
           <Wordmark />
           <p className="text-sm text-muted-foreground">The assistant can make mistakes. A team member always confirms prices, bookings and policies.</p>
           <a href="/admin" className="text-sm text-muted-foreground hover:text-foreground sm:hidden">Staff sign-in</a>
