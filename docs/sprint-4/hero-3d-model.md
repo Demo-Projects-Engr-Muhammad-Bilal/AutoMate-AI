@@ -50,3 +50,7 @@ Desktop: headline, description and the assistant button on the left; a 5:4 car o
 - Headless checks used software rendering (SwiftShader), so frame rates there say nothing about real devices. Real-GPU and low-end phone performance has not been measured.
 - The model is 2.8 MB over the wire on a fast connection and is only fetched when the page is idle; users on slow connections see the poster first. A mesh-compressed version (Draco or Meshopt, vertex quantisation) would be smaller but needs tooling that was not used here.
 - The car is a concept car, not a specific vehicle on sale, and is not part of the showroom's stock. It is decoration for the hero only.
+
+## Content Security Policy
+
+The production policy needed `blob:` in `connect-src`: three.js decodes the model's WebP textures from blob URLs, and without it the textures fail to load (the wheels render white). This was found on the live site, not in local development, because the local server sends no CSP.

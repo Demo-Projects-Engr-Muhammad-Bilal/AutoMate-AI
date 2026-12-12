@@ -15,7 +15,7 @@ const contentSecurityPolicy = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com",
-  `connect-src 'self' ${apiOrigin}`,
+  `connect-src 'self' blob: ${apiOrigin}`,
   "font-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",
