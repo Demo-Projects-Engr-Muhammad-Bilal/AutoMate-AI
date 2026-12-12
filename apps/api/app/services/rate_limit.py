@@ -93,7 +93,7 @@ def _count(rows: list[Row], amount: int = 1) -> dict[Row, int]:
 
 class Exceeded(RateLimitedError):
     def __init__(self, retry_after: int, first: bool):
-        wait = f"{retry_after} seconds" if retry_after <= 90 else "a while"
+        wait = "a while" if retry_after > 90 else "1 second" if retry_after == 1 else f"{retry_after} seconds"
         super().__init__(f"You're sending requests too quickly. Please wait {wait} and try again.")
         self.retry_after = retry_after
         self.first = first  # the first rejection in this window (to warn a WhatsApp customer only once)
