@@ -4,13 +4,16 @@ import hashlib
 import hmac
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
 
 from app.core.config import get_settings
+from app.database.session import get_session_factory
 from app.integrations.whatsapp import CloudAPIClient, WhatsAppSendError, get_whatsapp_sender
 from app.models import Conversation, Message, TestDriveRequest, WhatsAppMessage
+from app.services import whatsapp as wa_service
 from app.services.llm import LLMResponse, ToolCall, get_llm_client
 from app.services.whatsapp import FAILURE_REPLY, UNSUPPORTED_REPLY, split_text, to_whatsapp_text
 from tests.test_agent_tools import ScriptedLLM
@@ -341,3 +344,19 @@ def test_webhook_logs_receipt_without_secrets(client, wa_env, sender, caplog):
     text = caplog.text
     assert "webhook POST received" in text and "webhook accepted: messages=1" in text and "invalid signature" in text
     assert SECRET not in text and VERIFY not in text
+
+
+def test_messages_left_unanswered_by_a_restart_get_one_apology(db):
+    now = datetime.now(timezone.utc)
+    for wamid, status, age in [("stuck", "processing", 10), ("fresh", "processing", 0),
+                               ("done", "processed", 10), ("ancient", "received", 60 * 30)]:
+        db.add(WhatsAppMessage(wa_message_id=wamid, direction="inbound", wa_id=WA_ID, kind="text",
+                               status=status, created_at=now - timedelta(minutes=age)))
+    db.commit()
+    fake = FakeSender()
+    assert wa_service.recover_interrupted(get_session_factory(), fake) == 1
+    assert wa_service.recover_interrupted(get_session_factory(), fake) == 0
+    assert [s[1] for s in fake.sent] == [WA_ID] and "try again" in fake.sent[0][2]
+    db.expire_all()
+    assert db.get(WhatsAppMessage, "stuck").status == "error"
+    assert db.get(WhatsAppMessage, "fresh").status == "processing"

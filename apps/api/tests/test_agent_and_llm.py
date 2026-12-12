@@ -187,8 +187,8 @@ def test_remote_postgres_connections_are_encrypted():
     assert isinstance(ctx, ssl.SSLContext)
 
     remote_psycopg = make_url("postgresql+psycopg://u:p@db.example.supabase.co:5432/postgres")
-    assert _postgres_connect_args(remote_psycopg, None) == {"sslmode": "require"}
-    assert _postgres_connect_args(remote_psycopg, "ca.crt") == {"sslmode": "verify-full", "sslrootcert": "ca.crt"}
+    assert _postgres_connect_args(remote_psycopg, None) == {"sslmode": "require", "connect_timeout": 10}
+    assert _postgres_connect_args(remote_psycopg, "ca.crt") == {"sslmode": "verify-full", "sslrootcert": "ca.crt", "connect_timeout": 10}
 
     local = make_url("postgresql+pg8000://u:p@127.0.0.1:54329/automate")
     assert _postgres_connect_args(local, None) == {}

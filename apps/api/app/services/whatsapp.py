@@ -12,8 +12,9 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -248,6 +249,42 @@ def _fail(db: Session, sender: WhatsAppSender | None, msg: Inbound, conversation
     """Apologise to the customer and record why their message was not answered."""
     _send(db, sender, msg.wa_id, conversation_id, None, "text", lambda s: s.send_text(msg.wa_id, FAILURE_REPLY))
     _set_inbound(db, msg.wa_message_id, "error", conversation_id, error=error)
+
+
+def recover_interrupted(
+    session_factory: sessionmaker, sender: WhatsAppSender | None, now: datetime | None = None
+) -> int:
+    """Messages a restart left unanswered: apologise and ask the customer to send them again.
+
+    Meta already got a 200 for them, so it will not redeliver. Only recent ones are touched (older than
+    a few minutes, so a message still being answered is left alone; younger than a day, inside
+    WhatsApp's reply window).
+    """
+    now = now or datetime.now(timezone.utc)
+    handled = 0
+    with session_factory() as db:
+        rows = db.scalars(select(WhatsAppMessage).where(
+            WhatsAppMessage.direction == "inbound",
+            WhatsAppMessage.status.in_(("received", "processing")),
+            WhatsAppMessage.created_at < now - timedelta(minutes=3),
+            WhatsAppMessage.created_at > now - timedelta(hours=23),
+        )).all()
+        for row in rows:
+            claimed = db.execute(update(WhatsAppMessage)
+                                 .where(WhatsAppMessage.wa_message_id == row.wa_message_id,
+                                        WhatsAppMessage.status == row.status)
+                                 .values(status="error", error="Interrupted by a restart")).rowcount
+            db.commit()
+            if not claimed:  # another instance took it
+                continue
+            conversation = current_conversation(db, row.wa_id)
+            if conversation is None or conversation.status == "active":
+                _send(db, sender, row.wa_id, conversation.id if conversation else None, None, "text",
+                      lambda s, to=row.wa_id: s.send_text(to, FAILURE_REPLY))
+            handled += 1
+    if handled:
+        logger.warning("Recovered %d WhatsApp message(s) interrupted by a restart", handled)
+    return handled
 
 
 def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: WhatsAppSender | None,

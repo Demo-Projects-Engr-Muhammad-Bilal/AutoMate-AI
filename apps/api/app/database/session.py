@@ -38,8 +38,8 @@ def _postgres_connect_args(url: URL, root_cert: str | None) -> dict:
         return {"ssl_context": ctx}
     # psycopg / libpq
     if root_cert:
-        return {"sslmode": "verify-full", "sslrootcert": root_cert}
-    return {"sslmode": "require"}
+        return {"sslmode": "verify-full", "sslrootcert": root_cert, "connect_timeout": 10}
+    return {"sslmode": "require", "connect_timeout": 10}
 
 
 @lru_cache
@@ -50,7 +50,8 @@ def get_engine() -> Engine:
         return create_engine(url, connect_args={"check_same_thread": False})
     connect_args = _postgres_connect_args(make_url(url), settings.database_ssl_root_cert)
     # Small pool: Render free tier + Supabase connection limits.
-    return create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2, connect_args=connect_args)
+    return create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2,
+                         pool_timeout=10, pool_recycle=600, connect_args=connect_args)
 
 
 @lru_cache
