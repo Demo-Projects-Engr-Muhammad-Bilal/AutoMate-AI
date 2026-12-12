@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables (and an optional .env file)."""
 
 from functools import lru_cache
+from urllib.parse import urlsplit
 from typing import Literal
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
@@ -162,9 +163,11 @@ class Settings(BaseSettings):
 
     @property
     def frontend_origin(self) -> str:
-        """Where the website runs: the first allowed CORS origin (used for password-recovery links)."""
-        origins = self.cors_origin_list
-        return next((o for o in origins if o != "*"), "http://localhost:3000")
+        """Where the website runs, used for password-recovery links: the first allowed CORS origin
+        that is not a developer machine, since a deployment may list localhost first."""
+        origins = [o for o in self.cors_origin_list if o != "*"]
+        public = [o for o in origins if urlsplit(o).hostname not in ("localhost", "127.0.0.1")]
+        return next(iter(public or origins), "http://localhost:3000")
 
     @property
     def cors_origin_list(self) -> list[str]:

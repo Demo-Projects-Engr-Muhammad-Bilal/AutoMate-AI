@@ -157,3 +157,11 @@ def test_reset_password_needs_a_valid_token_and_a_long_enough_password(client, a
     assert client.post("/api/admin/auth/reset-password", json={"access_token": token, "password": "short"}).status_code == 422
     forged = client.post("/api/admin/auth/reset-password", json={"access_token": "x" * 30 + ".y.z", "password": "a-long-new-password"})
     assert forged.status_code == 401 and len(calls) == 1  # Supabase is never called with an invalid token
+
+
+def test_reset_links_point_to_the_public_site_even_when_localhost_is_listed_first():
+    from app.core.config import Settings
+
+    site = "https://site.example.com"
+    assert Settings(cors_origins=f"http://localhost:3000,{site}/").frontend_origin == site
+    assert Settings(cors_origins="http://localhost:3000").frontend_origin == "http://localhost:3000"
