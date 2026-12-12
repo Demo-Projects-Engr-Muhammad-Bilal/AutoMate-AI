@@ -58,3 +58,47 @@ Two inbox test assertions were updated to match the new markup (the assignee sho
 - Screenshots use demo data and a mock LLM, so the live chat reply content was not part of this review.
 - The dev-only console message about `cacheComponents` instant navigation on admin routes appears in the dev server and is not a production issue.
 - Owner review of the deployed site has not happened yet.
+
+---
+
+## Addendum: assistant drawer and hero correction
+
+Requested change: remove the permanently visible chat panel, add one prominent "Talk to AutoMate AI" call to action, and open the existing chat in a shared right-side drawer.
+
+### What changed
+
+- The landing hero is now a centred layout: brand, headline, description, one large pill CTA ("Talk to AutoMate AI"), a quiet "browse the cars" link and the three steps. No chat is on the page by default.
+- `AssistantDrawer` (Base UI dialog) holds the one `ChatWindow`. The hero CTA, the navbar "Assistant" button and "Ask about this car" all open it. It is kept mounted while closed so the conversation, an in-flight reply and the composer text survive closing. The backend, agent, persistence and handover polling are unchanged.
+- CTA animation: a 3.6 s breathing cycle from scale 1 to 1.035 with a soft glow; paused on hover and focus; removed entirely under `prefers-reduced-motion`.
+- Scrollbar: the message log uses a thin scrollbar with a transparent track and a subtle thumb (`scrollbar-width: thin`, `scrollbar-color`), with a WebKit fallback that hides the arrow buttons. The white track is gone.
+- Layout: header and composer are `shrink-0`; the log is `flex-1 min-h-0 overflow-y-auto`, and the drawer itself never scrolls. Auto-scroll follows new messages only when the reader is already near the bottom (or just sent a message), and it jumps to the newest message when the drawer reopens.
+- Mobile: the drawer is full width and `100dvh`; "New chat" collapses to an icon, the "Cars" nav link is hidden, and the composer respects the bottom safe-area inset.
+
+### Evidence
+
+Before and after screenshots are in `docs/sprint-4/qa/drawer/` (`before/` holds the old landing page with the permanent chat panel). After shots are named `<viewport>-<theme>-<step>.png`: closed, open, conversation, long conversation, new chat.
+
+Rendered checks were run by script in headless Edge (`qa/drawer/e2e-drawer-check.js`) against a local demo API with a mock assistant. Result: **76 of 76 checks pass** across desktop and mobile, light and dark:
+
+| Check | Result |
+|---|---|
+| Drawer closed on first load | pass |
+| Hero CTA opens it; navbar "Assistant" opens the same one; only one composer exists in the page | pass |
+| "Ask about this car" opens it with the question filled in | pass |
+| Escape and the close button close it; focus returns to the CTA | pass |
+| 14 Tab presses keep focus inside the drawer | pass |
+| Page scroll locked while open | pass |
+| Drawer width 520 px on desktop, full width on mobile | pass |
+| Send and receive; reopen keeps the conversation; New chat clears it | pass |
+| Long conversation: only the log scrolls, newest message in view, composer stays at the bottom, no horizontal overflow | pass |
+| Scrollbar computed as thin with a transparent track | pass |
+| Breathing animation runs; `prefers-reduced-motion` turns it off | pass |
+
+Also: frontend unit tests 37 pass, ESLint and `tsc` clean, production build succeeds.
+
+### Not covered
+
+- The mobile on-screen keyboard was not tested on a real device. The layout uses `100dvh` and the safe-area inset, which is the standard approach, but it is unverified on iOS Safari and Android Chrome.
+- Replies in these screenshots come from a mock assistant, not Gemini.
+- Firefox and Safari scrollbar rendering were not checked; they use the standard `scrollbar-color` properties and degrade to the default bar.
+- Owner review is still pending, so the UI/UX task stays unticked in the tracker.

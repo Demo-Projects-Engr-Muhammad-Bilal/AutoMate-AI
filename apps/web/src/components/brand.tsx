@@ -19,7 +19,7 @@ export function Wordmark({ className, compact = false }: { className?: string; c
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark />
       {!compact && (
-        <span className="font-display text-[1.25rem] leading-none font-bold tracking-tight">
+        <span className="font-display text-[1.25rem] leading-none font-bold tracking-tight whitespace-nowrap">
           AutoMate<span className="text-primary"> AI</span>
         </span>
       )}

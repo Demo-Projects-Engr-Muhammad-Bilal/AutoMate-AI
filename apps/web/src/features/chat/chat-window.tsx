@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, CarFront, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowUp, CarFront, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { MessageMarkdown } from "@/components/chat/message-markdown";
@@ -24,7 +24,7 @@ const POLL_MS = 5_000;
 type PendingMessage = ChatMessage & { failed?: boolean };
 
 /** `prefill.nonce` changes each time a caller wants to drop new text into the composer. */
-export function ChatWindow({ prefill, className }: { prefill?: { text: string; nonce: number }; className?: string }) {
+export function ChatWindow({ prefill, className, variant = "card", onClose }: { prefill?: { text: string; nonce: number }; className?: string; variant?: "card" | "drawer"; onClose?: () => void }) {
   const [messages, setMessages] = useState<PendingMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -34,7 +34,6 @@ export function ChatWindow({ prefill, className }: { prefill?: { text: string; n
   const [status, setStatus] = useState<ConversationStatus>("active");
   const conversationId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Drop externally supplied text into the composer (adjusting state during render, keyed on the nonce).
@@ -71,8 +70,41 @@ export function ChatWindow({ prefill, className }: { prefill?: { text: string; n
       });
   }, []);
 
+  // Keep the latest message in view, but never yank someone who has scrolled up to read.
+  const logRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const autoScrollUntil = useRef(0); // scroll events during our own smooth scroll are not the reader's choice
+  function onLogScroll() {
+    const el = logRef.current;
+    if (el && el.clientHeight > 0 && Date.now() > autoScrollUntil.current) stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+  }
+  // The drawer keeps this mounted while closed (hidden elements lose their scroll position),
+  // so jump to the latest message whenever the log becomes visible again.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+    const el = logRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let wasHidden = el.clientHeight === 0;
+    const observer = new ResizeObserver(() => {
+      const hidden = el.clientHeight === 0;
+      if (wasHidden && !hidden) {
+        el.scrollTop = el.scrollHeight;
+        stickToBottom.current = true;
+      }
+      wasHidden = hidden;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const last = messages[messages.length - 1];
+    if (stickToBottom.current || last?.role === "user") {
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      autoScrollUntil.current = Date.now() + (reduce ? 0 : 800);
+      el.scrollTo?.({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+      stickToBottom.current = true;
+    }
   }, [messages, sending]);
 
   // While the showroom team is involved, pick up their replies (the AI is silent then).
@@ -180,10 +212,10 @@ export function ChatWindow({ prefill, className }: { prefill?: { text: string; n
   return (
     <section
       aria-label="Showroom assistant chat"
-      className={cn("surface-raised flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-3xl bg-card", className)}
+      className={cn(variant === "drawer" ? "flex h-full min-h-0 w-full flex-col overflow-hidden bg-card" : "surface-raised flex h-[min(680px,calc(100dvh-7rem))] w-full flex-col overflow-hidden rounded-3xl bg-card", className)}
     >
-      <header className="flex items-center justify-between gap-3 border-b px-5 py-4">
-        <div className="flex items-center gap-3">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
             <CarFront className="size-5" aria-hidden />
           </span>
@@ -198,14 +230,19 @@ export function ChatWindow({ prefill, className }: { prefill?: { text: string; n
             </p>
           </div>
         </div>
-        {messages.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={startNewChat} disabled={sending}>
-            New chat
-          </Button>
-        )}
+        <div className="flex items-center gap-1">
+          {messages.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={startNewChat} disabled={sending} aria-label="New chat">
+              <Plus aria-hidden /> <span className="hidden sm:inline">New chat</span>
+            </Button>
+          )}
+          {onClose && (
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant"><X aria-hidden /></Button>
+          )}
+        </div>
       </header>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-6" role="log" aria-live="polite">
+      <div ref={logRef} onScroll={onLogScroll} className="scroll-quiet min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 py-6" role="log" aria-live="polite" aria-label="Conversation">
         {messages.length === 0 && (
           <div className="mx-auto max-w-sm pt-6 text-center">
             <p className="t-h3">Hi, how can we help today?</p>
@@ -278,11 +315,11 @@ export function ChatWindow({ prefill, className }: { prefill?: { text: string; n
             )}
           </div>
         )}
-        <div ref={bottomRef} />
+        
       </div>
 
       {error && (
-        <div role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl bg-danger/10 px-3 py-2.5 text-sm text-danger">
+        <div role="alert" className="mx-5 mb-3 flex shrink-0 items-start gap-2 rounded-xl bg-danger/10 px-3 py-2.5 text-sm text-danger">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">{error}</span>
           {lastFailed && (
@@ -297,7 +334,7 @@ export function ChatWindow({ prefill, className }: { prefill?: { text: string; n
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3">
+      <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <label htmlFor="chat-input" className="sr-only">
           Message
         </label>
