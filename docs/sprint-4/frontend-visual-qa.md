@@ -127,3 +127,13 @@ Changed: neutral palette with one blue for actions, no gradients, glows, blobs, 
 Checks run on the local demo (mock LLM, SQLite): ESLint, `tsc`, 37 unit tests and the production build pass; 76 of 76 drawer checks and the fixed-launcher checks pass (the old "breathing animation" check now asserts there is no idle animation). Screenshots reviewed: home desktop and mobile in light and dark, admin overview, vehicles, inbox, test drives, documents and login, and the assistant drawer.
 
 Not covered: tablet and mobile admin screens were re-rendered but only the home page and desktop admin were inspected closely in this pass; no real-device testing. Owner review is still pending, so the UI/UX tracker tasks stay unticked.
+
+## Follow-up: logo, 3D hero car and footer
+
+Documents: `brand-identity.md`, `hero-3d-model.md`. Screenshots: `qa/restraint3/before/` (the previous restrained design) and `qa/restraint3/after/`; the logo sheet is `qa/restraint3/logo/logo-sheet.png`.
+
+Changed: new logo set (symbol, horizontal, primary, compact, favicon and app icons) replacing the old mark everywhere; a real PBR car model in the hero (right column) with a poster fallback; the footer rebuilt from verified content only (no contact details, social accounts, WhatsApp or legal links, because none exist or are configured).
+
+Verified on the local demo with a scripted run (16 of 16 checks): poster shown first and replaced by the canvas; canvas on the right and not overlapping the headline or the button; no horizontal overflow; dragging and the arrow keys turn the car; no animation frames while idle; with WebGL disabled the poster stays and the page works; the three footer anchors resolve and the footer buttons open the assistant with the request filled in; the footer contains no phone, email, address or social text; the favicon links point to the new icon; the new logo is on the home page, sign-in screen and admin sidebar. Also ESLint, `tsc`, 37 unit tests and the production build pass.
+
+Not verified: real-GPU frame rate and low-end phones; Safari and Firefox rendering (only Edge was driven); the footer on a wide tablet beyond the screenshots. The tracker stays unchanged until the owner has reviewed the redesign.

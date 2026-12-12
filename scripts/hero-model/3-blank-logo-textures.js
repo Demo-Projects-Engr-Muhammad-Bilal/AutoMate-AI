@@ -1,0 +1,4 @@
+const puppeteer=require("C:/Users/DELL/AppData/Local/Temp/claude/s/941121124743/scratchpad/shots/node_modules/puppeteer-core"); const fs=require("fs");
+(async()=>{const b=await puppeteer.launch({executablePath:"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",headless:"new"});const p=await b.newPage();await p.setContent("<canvas id=c width=16 height=16></canvas>");
+const r=await p.evaluate(async()=>{const c=document.getElementById("c");const x=c.getContext("2d");x.fillStyle="#1c1c1c";x.fillRect(0,0,16,16);const bl=await new Promise(r=>c.toBlob(r,"image/webp",0.9));const ab=new Uint8Array(await bl.arrayBuffer());let s="";for(const v of ab)s+=String.fromCharCode(v);return btoa(s);});
+for(const k of [3,8]) fs.writeFileSync(`imgs/${k}.webp`,Buffer.from(r,"base64")); await b.close();})();

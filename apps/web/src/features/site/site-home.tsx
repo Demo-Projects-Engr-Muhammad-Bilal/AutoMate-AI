@@ -6,11 +6,11 @@ import { ChevronDown, MessageCircle } from "lucide-react";
 
 import { Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-provider";
+import { HeroCar } from "@/components/hero-car";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatPrice } from "@/features/admin/format";
 import { AssistantDrawer } from "@/features/site/assistant-drawer";
+import { SiteFooter } from "@/features/site/site-footer";
 import { useShowroomCars } from "@/features/site/use-showroom-cars";
 import { VehicleCatalogue, VehicleDialog, titleOf } from "@/features/site/vehicle-catalogue";
 import type { PublicVehicle } from "@/lib/api";
@@ -44,10 +44,9 @@ export function SiteHome() {
   const [selected, setSelected] = useState<PublicVehicle | null>(null);
   const { cars, error, retry } = useShowroomCars();
 
-  // The hero shows a real car from stock; the story shows two more.
+  // The story shows two real cars from stock.
   const withPhotos = useMemo(() => (cars ?? []).filter((c) => c.images.length > 0), [cars]);
-  const featured = withPhotos[0];
-  const storyPhotos = withPhotos.slice(1, 3);
+  const storyPhotos = withPhotos.slice(0, 2);
 
   // Every entry point goes through here so there is exactly one assistant.
   const openAssistant = () => setOpen(true);
@@ -90,19 +89,7 @@ export function SiteHome() {
               <p className="mt-4 text-sm text-muted-foreground">Also answers on WhatsApp. A team member can join any time.</p>
             </div>
 
-            <div>
-              {featured ? (
-                <button type="button" onClick={() => setSelected(featured)} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" aria-label={`View details for ${titleOf(featured)}`}>
-                  <VehicleImage src={featured.images[0]} alt={titleOf(featured)} className="aspect-[4/3] w-full rounded-md transition-opacity group-hover:opacity-95" />
-                  <div className="mt-3 flex items-baseline justify-between gap-4">
-                    <p className="font-medium">{titleOf(featured)}</p>
-                    <p className="shrink-0 text-sm text-muted-foreground tabular">{formatPrice(featured.price, featured.currency)}</p>
-                  </div>
-                </button>
-              ) : (
-                <Skeleton className="aspect-[4/3] w-full rounded-md" aria-hidden={!error} />
-              )}
-            </div>
+            <HeroCar className="aspect-[5/4] w-full" />
           </div>
         </section>
 
@@ -194,12 +181,7 @@ export function SiteHome() {
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 pt-8 pb-24 sm:px-8">
-          <Wordmark />
-          <p className="text-sm text-muted-foreground">The assistant can make mistakes. A team member always confirms prices, bookings and policies.</p>
-        </div>
-      </footer>
+      <SiteFooter onAsk={ask} onOpen={openAssistant} />
 
       {/* Fixed launcher: stays put while the page scrolls. It stays mounted (the drawer covers it) so focus can return to it. */}
       <button
