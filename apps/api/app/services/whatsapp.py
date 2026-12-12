@@ -240,6 +240,13 @@ def deliver_text(db: Session, sender: WhatsAppSender | None, wa_id: str, message
     return ok
 
 
+def _fail(db: Session, sender: WhatsAppSender | None, msg: Inbound, conversation_id: uuid.UUID | None,
+          error: str) -> None:
+    """Apologise to the customer and record why their message was not answered."""
+    _send(db, sender, msg.wa_id, conversation_id, None, "text", lambda s: s.send_text(msg.wa_id, FAILURE_REPLY))
+    _set_inbound(db, msg.wa_message_id, "error", conversation_id, error=error)
+
+
 def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: WhatsAppSender | None,
                     msg: Inbound, allowed: set[str] | None = None) -> None:
     """Background task: run the shared agent for one inbound WhatsApp message and reply."""
@@ -267,14 +274,12 @@ def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: Whats
             db.rollback()
             conv_id = getattr(exc, "conversation_id", None) or conv_id
             logger.warning("WhatsApp message %s not answered: %s", msg.wa_message_id[-12:], exc.code)
-            _send(db, sender, msg.wa_id, conv_id, None, "text", lambda s: s.send_text(msg.wa_id, FAILURE_REPLY))
-            _set_inbound(db, msg.wa_message_id, "error", conv_id, error=exc.code)
+            _fail(db, sender, msg, conv_id, exc.code)
             return
         except Exception:
             db.rollback()
             logger.exception("WhatsApp message processing failed")
-            _send(db, sender, msg.wa_id, conv_id, None, "text", lambda s: s.send_text(msg.wa_id, FAILURE_REPLY))
-            _set_inbound(db, msg.wa_message_id, "error", conv_id, error="internal_error")
+            _fail(db, sender, msg, conv_id, "internal_error")
             return
         if reply is None:  # a person is handling this conversation: the message is stored for them
             _set_inbound(db, msg.wa_message_id, "processed", conversation.id)

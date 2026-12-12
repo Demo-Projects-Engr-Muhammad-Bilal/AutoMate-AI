@@ -5,7 +5,6 @@ Both the website chat endpoint and (in Sprint 3) the WhatsApp webhook call
 """
 
 import logging
-import re
 import uuid
 from datetime import datetime, timezone
 
@@ -17,29 +16,28 @@ from app.core.config import get_settings
 from app.core.errors import AIServiceUnavailableError, AppError, NotFoundError
 from app.models.conversation import Conversation, Message
 from app.services.attachments import strip_image_urls
-from app.services.bookings import describe_draft, describe_outcome, when_text
+from app.services.bookings import describe_draft, describe_outcome
 from app.services.handover import record_event
 from app.services.llm import ChatTurn, LLMClient
-from app.services.test_drives import OPEN_STATUSES, requests_for_customer
+from app.services.reply_guards import guard_booking_claims
 from app.tools import ToolContext
 
 logger = logging.getLogger(__name__)
-_REFERENCE = re.compile(r"\bTD-[0-9A-F]{8}\b", re.I)
-# "your test drive is (already) booked / confirmed", but not "is not confirmed yet".
-_CLAIM = re.compile(
-    r"\b(test[ -]?drive|booking|appointment)\b[^.!?\n]{0,60}?\b(is|has been|was)\s+(now\s+|already\s+|successfully\s+)*"
-    r"(booked|confirmed)\b|\b(i have|i've|we have|we've)\s+(now\s+|already\s+)?(booked|confirmed)\b", re.I)
+def get_customer_conversation(
+    db: Session, conversation_id: uuid.UUID, channel: str, customer_ref: str | None
+) -> Conversation:
+    """A conversation is only reachable by the same channel and customer that started it."""
+    conversation = db.get(Conversation, conversation_id)
+    if conversation is None or conversation.channel != channel or conversation.customer_ref != customer_ref:
+        raise NotFoundError("Conversation not found.")
+    return conversation
 
 
 def get_or_create_conversation(
     db: Session, channel: str, conversation_id: uuid.UUID | None, customer_ref: str | None
 ) -> Conversation:
     if conversation_id is not None:
-        conversation = db.get(Conversation, conversation_id)
-        # A conversation is only reachable by the same channel and customer that started it.
-        if conversation is None or conversation.channel != channel or conversation.customer_ref != customer_ref:
-            raise NotFoundError("Conversation not found.")
-        return conversation
+        return get_customer_conversation(db, conversation_id, channel, customer_ref)
     conversation = Conversation(channel=channel, customer_ref=customer_ref)
     db.add(conversation)
     db.flush()
@@ -87,37 +85,6 @@ def load_history(db: Session, conversation_id: uuid.UUID, limit: int) -> list[Ch
     return [_model_view(m) for m in reversed(rows)]
 
 
-def _without_unknown_references(ctx: ToolContext, reply_text: str) -> str:
-    """Never let an invented booking reference reach the customer."""
-    quoted = {ref.upper() for ref in _REFERENCE.findall(reply_text)}
-    if not quoted:
-        return reply_text
-    conversation = ctx.db.get(Conversation, ctx.conversation_id)
-    known = {r.reference for r in requests_for_customer(ctx.db, conversation)}
-    if quoted <= known:
-        return reply_text
-    logger.warning("Replaced an AI reply that quoted an unknown booking reference")
-    return ("I couldn't find a test-drive request with that reference for you. "
-            "I can check your requests, or ask the showroom team to look into it.")
-
-
-def _without_false_confirmation(ctx: ToolContext, reply_text: str) -> str:
-    """A request is only "booked" or "confirmed" once staff have confirmed it."""
-    if not _CLAIM.search(reply_text):
-        return reply_text
-    conversation = ctx.db.get(Conversation, ctx.conversation_id)
-    requests = requests_for_customer(ctx.db, conversation)
-    if any(r.status == "confirmed" for r in requests):
-        return reply_text
-    logger.warning("Replaced an AI reply that claimed a booking was confirmed")
-    live = next((r for r in requests if r.status in OPEN_STATUSES), None)
-    if live is None:
-        return "Nothing is booked at the moment. Would you like me to prepare a test-drive request for you?"
-    return (f"Your test-drive request {live.reference} for the {live.vehicle.display_name} on "
-            f"{when_text(live.preferred_date, live.preferred_time)} has been received but is not confirmed yet: "
-            "the showroom team will contact you to confirm it.")
-
-
 def _ai_reply(llm: LLMClient, channel: str, history: list[ChatTurn], ctx: ToolContext) -> str:
     settings = get_settings()
     reply_text = run_agent(
@@ -130,7 +97,7 @@ def _ai_reply(llm: LLMClient, channel: str, history: list[ChatTurn], ctx: ToolCo
         return describe_outcome(ctx.booking_result)
     if ctx.booking_draft:
         return describe_draft(ctx.booking_draft)
-    reply_text = _without_false_confirmation(ctx, _without_unknown_references(ctx, reply_text))
+    reply_text = guard_booking_claims(ctx.db, ctx.conversation_id, reply_text)
     # Photos are delivered as structured attachments, never as raw links in the text.
     reply_text = strip_image_urls(reply_text)
     if not reply_text and ctx.attachments:
@@ -206,10 +173,3 @@ def handle_customer_message(
     db.commit()
     db.refresh(reply)
     return conversation, reply
-
-
-def get_customer_conversation(db: Session, conversation_id: uuid.UUID, channel: str, customer_ref: str) -> Conversation:
-    conversation = db.get(Conversation, conversation_id)
-    if conversation is None or conversation.channel != channel or conversation.customer_ref != customer_ref:
-        raise NotFoundError("Conversation not found.")
-    return conversation
