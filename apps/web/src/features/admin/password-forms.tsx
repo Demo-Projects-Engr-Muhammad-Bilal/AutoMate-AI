@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthCard } from "@/features/admin/login-form";
+import { PasswordField } from "@/features/admin/password-field";
 import { errorMessage, requestPasswordReset, resetPassword } from "@/lib/admin-api";
 
 function Message({ tone, children }: { tone: "ok" | "error"; children: React.ReactNode }) {
@@ -113,14 +114,8 @@ export function ResetPasswordForm({ hash }: { hash?: string }) {
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Field>
-            New password
-            <Input type="password" autoComplete="new-password" required minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          <Field>
-            Repeat new password
-            <Input type="password" autoComplete="new-password" required minLength={10} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </Field>
+          <PasswordField label="New password" autoComplete="new-password" required minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordField label="Repeat new password" autoComplete="new-password" required minLength={10} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           {error && <Message tone="error">{error}</Message>}
           <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
         </form>

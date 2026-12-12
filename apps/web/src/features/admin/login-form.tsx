@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordField } from "@/features/admin/password-field";
 import { adminLogin, errorMessage } from "@/lib/admin-api";
 
 export function AuthCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
@@ -48,10 +49,7 @@ export function LoginForm() {
           Email
           <Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field>
-          Password
-          <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
+        <PasswordField label="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && (
           <Alert role="alert" className="border-danger/30 bg-danger/10">
             <AlertDescription className="text-danger">{error}</AlertDescription>

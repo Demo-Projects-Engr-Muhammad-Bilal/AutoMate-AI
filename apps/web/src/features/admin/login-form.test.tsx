@@ -29,6 +29,22 @@ describe("LoginForm", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("shows and hides the typed password without submitting", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    const input = screen.getByLabelText("Password");
+    await user.type(input, "secret");
+    expect(input).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(input).toHaveAttribute("type", "text");
+    expect(input).toHaveValue("secret");
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(input).toHaveAttribute("type", "password");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("goes to the dashboard after signing in", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => json(200, { access_token: "a", refresh_token: "r", expires_at: 1, email: "a@b.co" })));
     const user = userEvent.setup();
