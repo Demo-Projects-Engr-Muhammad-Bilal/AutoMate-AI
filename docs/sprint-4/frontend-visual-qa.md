@@ -106,3 +106,14 @@ Also: frontend unit tests 37 pass, ESLint and `tsc` clean, production build succ
 ### Follow-up: fixed assistant launcher
 
 A floating "Talk to AutoMate AI" button is now fixed at the bottom-right (icon only on mobile, with the safe-area inset respected). Rendered check in headless Edge on desktop and mobile: its viewport position is identical at the top of the page and after scrolling 1800px; it opens the same drawer; the drawer covers it while open; focus returns to it on close. The footer has bottom padding so the button never hides footer text. The earlier 76 drawer checks were re-run and still pass. Screenshot: `qa/drawer/desktop-light-6-fixed-launcher-scrolled.png`.
+
+### Follow-up: 3D hero and new home-page sections
+
+- **Hero:** two columns on wide screens. Left: headline, description, the "Talk to AutoMate AI" button. Right: an interactive 3D car on a turntable with two floating info chips. On tablet and mobile the car sits under the button.
+- **The 3D car is original.** It is built in code with three.js (cobalt body, brass accent line, chrome rims, lit with a studio environment). No third-party model is used, so there is no licence to attribute and no model file to download. three.js itself loads lazily after first paint. It turns slowly, can be dragged, responds to the left and right arrow keys, pauses when off-screen or when the tab is hidden, and stays still under `prefers-reduced-motion`. If WebGL is unavailable, the brand mark is shown instead.
+- **New sections:** How it works, Our story, Why AutoMate (four principles), FAQ (native `details` accordion), and a closing call to action. The navbar gained Our story and FAQ links.
+- **Copy:** "Our story" and the FAQ are written from how the system actually behaves. They deliberately contain no founding date, owner name, address or statistics, because none were provided. The showroom should replace "Our story" with its real history.
+
+Evidence: `qa/home3d/` holds the hero and full-page shots at desktop, tablet and mobile in light and dark, and two angles of the car (`car-a.png`, `car-b.png`). No horizontal overflow at any size. ESLint clean, 37 unit tests and the production build pass, and the 76 drawer and launcher checks still pass.
+
+Limits: the car is a stylised model, not a photoreal one. Rendering was checked in headless Edge with software WebGL; real GPU performance on low-end phones was not measured. The screenshots were taken with reduced motion, so rotation itself was checked by dragging, not by watching the idle turn.
