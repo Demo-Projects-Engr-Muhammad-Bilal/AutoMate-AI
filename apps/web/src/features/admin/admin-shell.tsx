@@ -10,7 +10,7 @@ import { Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -212,7 +212,7 @@ function AppSidebar() {
   );
 }
 
-function UserMenu() {
+export function UserMenu() {
   const router = useRouter();
   const { email, role, signOut } = useAuth();
   const initials = (email ?? "?").slice(0, 2).toUpperCase();
@@ -231,10 +231,13 @@ function UserMenu() {
         <ChevronsUpDown className="ml-auto size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="min-w-56">
-        <DropdownMenuLabel className="font-normal">
-          <p className="truncate text-sm font-medium">{email}</p>
-          <p className="text-xs capitalize text-muted-foreground">Role: {role}</p>
-        </DropdownMenuLabel>
+        {/* Base UI only allows a group label inside its group; outside one the page crashes. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="font-normal">
+            <p className="truncate text-sm font-medium">{email}</p>
+            <p className="text-xs capitalize text-muted-foreground">Role: {role}</p>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {
