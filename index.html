@@ -128,9 +128,9 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
   <div class="task"><input type="checkbox" id="s3t2" checked><label for="s3t2">Implement webhook verification and message reception<small>Webhook subscription and inbound delivery verified in live logs.</small></label></div>
   <div class="task"><input type="checkbox" id="s3t3" checked><label for="s3t3">Connect WhatsApp to the shared LangGraph agent<small>Reuse existing agent workflow and business tools.</small></label></div>
   <div class="task"><input type="checkbox" id="s3t4" checked><label for="s3t4">Implement WhatsApp outgoing responses<small>Graph API sends succeeded; user and friend have tested replies.</small></label></div>
-  <div class="task"><input type="checkbox" id="s3t5"><label for="s3t5">Verify cross-channel conversation persistence and admin visibility<small>Confirm WhatsApp threads and messages appear correctly in the admin interface.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t5" checked><label for="s3t5">Verify cross-channel conversation persistence and admin visibility<small>Confirm WhatsApp threads and messages appear correctly in the admin interface.</small></label></div>
   <div class="task"><input type="checkbox" id="s3t6"><label for="s3t6">Complete end-to-end acceptance testing<small>Verify inventory, RAG, vehicle photos, test-drive booking and human handover over WhatsApp.</small></label></div>
-  <div class="task"><input type="checkbox" id="s3t7"><label for="s3t7">Complete security, retry and idempotency review<small>Validate webhook signatures, duplicate handling, failed sends and error paths.</small></label></div>
+  <div class="task"><input type="checkbox" id="s3t7" checked><label for="s3t7">Complete security, retry and idempotency review<small>Validate webhook signatures, duplicate handling, failed sends and error paths.</small></label></div>
   <div class="task"><input type="checkbox" id="s3t8"><label for="s3t8">Complete production setup and deployment checks<small>Review Meta production requirements, credentials, Render and Vercel configuration.</small></label></div>
   <div class="task"><input type="checkbox" id="s3t9"><label for="s3t9">Finalize Sprint 3 documentation and acceptance evidence<small>Document tested behavior, limitations, setup and demo procedure.</small></label></div>
  </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
@@ -169,9 +169,9 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
   <div class="task"><input type="checkbox" id="s5t4" checked><label for="s5t4">Complete the security audit and fixes<small>Fixes checked live; remaining risks documented.</small></label></div>
   <div class="task"><input type="checkbox" id="s5t5" checked><label for="s5t5">Review production reliability<small>Restart recovery, timeouts, backup and restore script tested locally. No production backup taken yet.</small></label></div>
   <div class="task"><input type="checkbox" id="s5t6" checked><label for="s5t6">Run the full regression and deploy<small>Backend on SQLite and PostgreSQL, web tests, type check, lint, build, dependency audits.</small></label></div>
-  <div class="task"><input type="checkbox" id="s5t7"><label for="s5t7">Verify admin and authentication on the deployed site<small>Waiting for the owner to sign in.</small></label></div>
-  <div class="task"><input type="checkbox" id="s5t8"><label for="s5t8">Run the live WhatsApp end-to-end test<small>Waiting for a new Meta access token and an authorized test phone.</small></label></div>
-  <div class="task"><input type="checkbox" id="s5t9"><label for="s5t9">Finish Sprint 5 documents and acceptance<small>Documents written; live admin and WhatsApp results still missing.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t7"><label for="s5t7">Verify admin and authentication on the deployed site<small>Sign-in, screens and sign-out checked; password reset not yet tried.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t8" checked><label for="s5t8">Run the live WhatsApp end-to-end test<small>All twelve items passed with the owner's phone on 12 December 2026.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t9"><label for="s5t9">Finish Sprint 5 documents and acceptance<small>Documents written; the password reset result is still missing.</small></label></div>
  </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
 </section>
 
@@ -205,7 +205,7 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
  <button class="secondary" onclick="window.print()">Print tracker</button>
  <button class="danger" onclick="resetProgress()">Reset saved changes</button>
 </div>
-<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is in progress: only tasks verified so far are ticked; inbox, auth hardening and redesign tasks wait for a live signed-in check. Sprint 5 is in progress: live admin and WhatsApp verification are pending.</p>
+<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is in progress: only tasks verified so far are ticked; inbox, auth hardening and redesign tasks wait for a live signed-in check. Sprint 5 is in progress: live password reset is still to be tried.</p>
 <footer>AutoMate AI · Project Tracker · Version 2.0<br>Checkbox progress is saved locally in this browser.</footer>
 </div>
 <script>
