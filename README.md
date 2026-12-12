@@ -6,16 +6,19 @@ powered by Google Gemini, and one Supabase PostgreSQL database.
 
 Progress is tracked in [`index.html`](index.html). Project rules are in [`claude.md`](claude.md).
 
-## Features (current state: Sprint 2)
+## Features
 
 - Website chat with loading, error and retry states, and conversation restore on reload
 - Shared LangGraph tool-calling agent on Gemini; every fact comes from backend tools:
   `search_cars`, `get_car_details`, `compare_cars`, `check_availability`,
-  `create_test_drive_request`, `search_knowledge_base`, `request_human_handover`
+  `prepare_test_drive`, `prepare_test_drive_cancellation`, `confirm_test_drive`, `get_test_drive_requests`,
+  `search_knowledge_base`, `request_human_handover`
 - Vehicle inventory with admin CRUD and a public read-only API
 - Knowledge base: PDF upload to private Supabase Storage, text extraction, chunking,
   Gemini embeddings and pgvector similarity search (RAG)
-- Test-drive requests (saved as requests, never auto-confirmed) with admin status management
+- Test-drive requests saved only after the customer's clear yes (see `docs/final-work/booking-workflow.md`),
+  never auto-confirmed, with admin status management
+- WhatsApp channel on the same agent
 - Human handover queue for conversations the assistant should not handle alone
 - Admin dashboard at `/admin`: Supabase Auth sign-in, backend-enforced admin allow-list,
   overview, vehicles, test drives, conversations, documents
