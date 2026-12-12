@@ -345,3 +345,17 @@ def test_the_model_cannot_invent_a_name_or_number(chat, db, make_vehicle):
     assert "the customer's name" in chat.script.results[-1]["error"]
     chat("book it", call("prepare_test_drive", **details(car, contact_number="0311 9999999")), say("Your number?"))
     assert "a contact number" in chat.script.results[-1]["error"] and requests(db) == []
+
+
+def test_the_model_cannot_claim_a_booking_is_confirmed(chat, db, client, admin_headers, make_vehicle):
+    car = make_vehicle()
+    claim = "Your test drive for the Corolla is already booked."
+    assert "Nothing is booked" in chat("am I booked?", say(claim)).json()["reply"]["content"]
+    chat("book it", call("prepare_test_drive", **details(car)))
+    chat("yes", call("confirm_test_drive"))
+    reply = chat("so it is booked?", say(claim)).json()["reply"]["content"]
+    assert "not confirmed yet" in reply and requests(db)[0].reference in reply
+    honest = "Your request is received; it is not confirmed yet."
+    assert chat("?", say(honest)).json()["reply"]["content"] == honest
+    client.patch(f"/api/admin/test-drives/{requests(db)[0].id}", json={"status": "confirmed"}, headers=admin_headers)
+    assert chat("now?", say("Your test drive is confirmed.")).json()["reply"]["content"] == "Your test drive is confirmed."
