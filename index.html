@@ -62,7 +62,7 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
   <h1>AutoMate AI</h1>
   <p class="subtitle">AI Car Showroom Assistant — a shared AI agent for website chat and WhatsApp, backed by one backend, database and showroom knowledge base.</p>
   <div class="tags">
-    <span class="tag">Agile + AI-SDLC</span><span class="tag">4 Goal-Based Sprints</span>
+    <span class="tag">Agile + AI-SDLC</span><span class="tag">5 Goal-Based Sprints</span>
     <span class="tag">Next.js · FastAPI · LangGraph</span><span class="tag">Vercel · Render · Supabase</span>
   </div>
 </header>
@@ -70,7 +70,7 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
 <h2 class="section-title">Project overview</h2>
 <div class="stats">
   <div class="stat"><small>Overall progress</small><h2 id="overallProgress">—</h2></div>
-  <div class="stat"><small>Total sprints</small><h2>04</h2></div>
+  <div class="stat"><small>Total sprints</small><h2>05</h2></div>
   <div class="stat"><small>Completed tasks</small><h2 id="completedTasks">—</h2></div>
   <div class="stat"><small>Completed sprints</small><h2 id="completedSprints">—</h2></div>
 </div>
@@ -158,6 +158,23 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
  </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
 </section>
 
+<section class="sprint" data-sprint="5">
+ <div class="sprint-header"><h3>Sprint 5 — Security, Reliability & Production Readiness</h3><span class="status">In Progress</span></div>
+ <p>Harden AutoMate AI for safe public use, protect external API quotas and verify the live integrations.</p>
+ <div class="goal"><strong>Single sprint goal</strong><p>AutoMate AI is protected against public abuse, handles AI failures gracefully, and has verified, documented security and operational readiness.</p></div>
+ <strong>Tasks & deliverables</strong><div class="task-list">
+  <div class="task"><input type="checkbox" id="s5t1" checked><label for="s5t1">Audit the repository, live deployment and database<small>Read-only audit and risk list before any change.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t2" checked><label for="s5t2">Protect the public chat with rate and size limits<small>Shared counters, 429 with Retry-After; concurrency tests and live checks.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t3" checked><label for="s5t3">Harden Gemini quota handling and fallback<small>Cooldown, jitter and time limits; verified by automated tests with simulated provider errors.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t4" checked><label for="s5t4">Complete the security audit and fixes<small>Fixes checked live; remaining risks documented.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t5" checked><label for="s5t5">Review production reliability<small>Restart recovery, timeouts, backup and restore script tested locally. No production backup taken yet.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t6" checked><label for="s5t6">Run the full regression and deploy<small>Backend on SQLite and PostgreSQL, web tests, type check, lint, build, dependency audits.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t7"><label for="s5t7">Verify admin and authentication on the deployed site<small>Waiting for the owner to sign in.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t8"><label for="s5t8">Run the live WhatsApp end-to-end test<small>Waiting for a new Meta access token and an authorized test phone.</small></label></div>
+  <div class="task"><input type="checkbox" id="s5t9"><label for="s5t9">Finish Sprint 5 documents and acceptance<small>Documents written; live admin and WhatsApp results still missing.</small></label></div>
+ </div><div class="progress-track"><div class="progress-fill sprint-progress"></div></div><p class="sprint-progress-text">—</p>
+</section>
+
 <h2 class="section-title">Final engineering tasks</h2>
 <div class="panel">
   <div class="task"><input type="checkbox" id="f1" checked><label for="f1">AI sales conversation and confirmed test-drive booking<small>Verified on the live site: saved only after a clear yes, checked in Supabase, then cancelled. WhatsApp verified by automated tests, not by a live message. Report: docs/final-work/final-acceptance-report.md</small></label></div>
@@ -188,7 +205,7 @@ ul{padding-left:20px;margin:8px 0}footer{text-align:center;color:var(--muted);fo
  <button class="secondary" onclick="window.print()">Print tracker</button>
  <button class="danger" onclick="resetProgress()">Reset saved changes</button>
 </div>
-<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is in progress: only tasks verified so far are ticked; inbox, auth hardening and redesign tasks wait for a live signed-in check.</p>
+<p class="note">Tracker baseline: Sprint 1 and Sprint 2 are recorded as completed. Sprint 3 reflects currently verified WhatsApp implementation and live smoke testing; remaining acceptance work is intentionally pending. Sprint 4 is in progress: only tasks verified so far are ticked; inbox, auth hardening and redesign tasks wait for a live signed-in check. Sprint 5 is in progress: live admin and WhatsApp verification are pending.</p>
 <footer>AutoMate AI · Project Tracker · Version 2.0<br>Checkbox progress is saved locally in this browser.</footer>
 </div>
 <script>
@@ -210,7 +227,7 @@ function update(){
   else if(n>0){status.textContent='In progress';status.className='status active';}
   else {status.textContent='Not started';status.className='status';}
  });
- document.getElementById('completedSprints').textContent=`${completed} / 4`;
+ document.getElementById('completedSprints').textContent=`${completed} / 5`;
 }
 boxes.forEach(b=>{
  const saved=localStorage.getItem(storageKey+'-'+b.id);

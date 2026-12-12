@@ -90,12 +90,20 @@ cd apps/web && npm test && npm run typecheck && npm run lint && npm run build
 ```
 
 Set `TEST_DATABASE_URL` to run the backend suite against PostgreSQL. Evidence:
-[`docs/testing/sprint-1.md`](docs/testing/sprint-1.md).
+[`docs/testing/sprint-1.md`](docs/testing/sprint-1.md) and
+[`docs/sprint-5/acceptance-report.md`](docs/sprint-5/acceptance-report.md).
 
 ## Environment variables
 
 See [`.env.example`](.env.example). Secrets live only in `apps/api/.env` locally and in
 the Render dashboard; the frontend only receives the public `NEXT_PUBLIC_API_URL`.
+
+## Abuse protection and operations
+
+The public chat and WhatsApp are rate limited by the backend, with counters shared in the database.
+Limits are set with `RATE_LIMIT_*` variables: see [`docs/sprint-5/rate-limiting.md`](docs/sprint-5/rate-limiting.md).
+Backups are manual (`scripts/backup_database.py`): see
+[`docs/sprint-5/production-readiness.md`](docs/sprint-5/production-readiness.md).
 
 ## Deployment
 
