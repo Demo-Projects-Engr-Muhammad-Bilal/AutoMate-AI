@@ -58,8 +58,8 @@ export function SiteHome() {
   return (
     <div className="min-h-dvh">
       <a href="#main" className="sr-only z-40 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
-      <header className="sticky top-0 z-30 border-b bg-background">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <header className="fixed inset-x-0 top-3 z-30 px-3 sm:top-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-xl border bg-background px-4 sm:px-5">
           <Link href="/" aria-label="AutoMate AI home"><Wordmark /></Link>
           <nav aria-label="Main" className="flex items-center">
             <a href="#cars" className={`${NAV_LINK} hidden sm:block`}>Cars</a>
@@ -72,7 +72,7 @@ export function SiteHome() {
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="focus:outline-none">
+      <main id="main" tabIndex={-1} className="pt-[4.75rem] focus:outline-none">
         <section className="border-b">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:py-20">
             <div>
