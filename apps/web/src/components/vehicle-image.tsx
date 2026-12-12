@@ -1,6 +1,6 @@
 import { CarFront } from "lucide-react";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 /** Vehicle photo that never leaves a hole: a quiet placeholder when there is no image. */
 export function VehicleImage({ src, alt, className }: { src?: string; alt: string; className?: string }) {

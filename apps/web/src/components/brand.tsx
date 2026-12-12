@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { WORDMARK_AI, WORDMARK_AUTOMATE, WORDMARK_VIEWBOX } from "@/lib/brand-paths";
 
 /**

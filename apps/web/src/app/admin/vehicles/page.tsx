@@ -18,7 +18,7 @@ import { STATUS_TONE, formatPrice, label } from "@/features/admin/format";
 import { useAdminData } from "@/features/admin/use-admin-data";
 import { VehicleForm } from "@/features/admin/vehicle-form";
 import { adminApi, type Availability, type Vehicle } from "@/lib/admin-api";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 type Filter = "all" | Availability | "inactive";
 type Sort = "newest" | "price-asc" | "price-desc" | "year-desc";

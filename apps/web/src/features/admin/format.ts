@@ -9,10 +9,6 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-}
-
 export function label(value: string): string {
   if (value.toLowerCase() === "whatsapp") return "WhatsApp";
   if (["cvt", "dct", "cng", "lpg", "suv"].includes(value.toLowerCase())) return value.toUpperCase();

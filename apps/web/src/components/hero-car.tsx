@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type * as THREE from "three";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const MODEL_URL = "/models/automate-hero-car.glb";
 const POSTER_URL = "/models/automate-hero-car-poster.webp";

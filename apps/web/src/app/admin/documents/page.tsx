@@ -13,7 +13,7 @@ import { useAuth } from "@/features/admin/auth-context";
 import { STATUS_TONE, formatDateTime, label } from "@/features/admin/format";
 import { useAdminData } from "@/features/admin/use-admin-data";
 import { adminApi, type KnowledgeDocument } from "@/lib/admin-api";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const MAX_MB = 10;
 

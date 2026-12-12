@@ -12,7 +12,7 @@ import { STATUS_TONE, formatDateTime, label, timeAgo } from "@/features/admin/fo
 import { useAdminData } from "@/features/admin/use-admin-data";
 import { adminApi, type TestDrive, type TestDriveStatus } from "@/lib/admin-api";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const STATUSES: TestDriveStatus[] = ["new", "contacted", "confirmed", "completed", "cancelled"];
 const STATUS_ITEMS = Object.fromEntries(STATUSES.map((s) => [s, label(s)]));

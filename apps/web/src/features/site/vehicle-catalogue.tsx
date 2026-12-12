@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { STATUS_TONE, formatPrice, label } from "@/features/admin/format";
 import type { PublicVehicle } from "@/lib/api";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 type Sort = "price-asc" | "price-desc" | "year-desc";
 const SORTS: Record<Sort, string> = { "price-asc": "Price, low to high", "price-desc": "Price, high to low", "year-desc": "Newest model" };
