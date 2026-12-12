@@ -62,4 +62,14 @@ The second "yes" was answered "already booked". That wording was then blocked: a
 
 ## Task 2: refactoring
 
-See `refactoring-report.md`.
+Status: complete. Details, before and after, and figures are in `refactoring-report.md`.
+
+**What and why:** admin routes, reply safeguards, the web admin client and two large components were split so each file has one job; duplicated UI and unused code were removed. No feature, API schema or database change.
+
+**Tests after refactoring:** backend 197 passed on PostgreSQL with all migrations applied; web 40 passed; TypeScript, ESLint and the production build passed.
+
+**Deployment (commit `b0fb616`):** live health, inventory, admin protection, WhatsApp webhook checks, chat, history and a booking summary were verified. No new test-drive record was created by these checks. The full booking with save and cancel was verified live before the refactor; the booking service was not changed by it, and the booking tests pass on the deployed code.
+
+**Remaining technical debt:** listed in `refactoring-report.md`. The first item, no rate limit on the public chat, should be done next.
+
+**Other documents:** `ai-sales-agent.md` (behaviour), `booking-workflow.md` (booking rules and limits), `transcripts/` (real Gemini runs).
