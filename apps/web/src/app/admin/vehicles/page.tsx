@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CarFront, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, Search } from "lucide-react";
+import { CarFront, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FilterTabs } from "@/components/filter-tabs";
+import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -155,28 +156,10 @@ export default function VehiclesPage() {
       <ErrorNote message={error} />
 
       <div className="mb-5 flex flex-col gap-3 border-b pb-4 lg:flex-row lg:items-center lg:pb-0">
-        <div role="tablist" aria-label="Filter by status" className="scroll-x flex gap-5 overflow-x-auto">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              role="tab"
-              aria-selected={filter === f.id}
-              onClick={() => { setFilter(f.id); setPage(0); }}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                filter === f.id && "border-foreground font-medium text-foreground",
-              )}
-            >
-              {f.text}
-              <span className="tabular t-small text-muted-foreground">{counts[f.id]}</span>
-            </button>
-          ))}
-        </div>
+        <FilterTabs ariaLabel="Filter by status" value={filter} onChange={(id) => { setFilter(id); setPage(0); }}
+          tabs={FILTERS.map((f) => ({ id: f.id, label: f.text, count: counts[f.id] }))} />
         <div className="flex flex-1 items-center gap-2 lg:justify-end">
-          <div className="relative min-w-0 flex-1 lg:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Search make, model or colour" aria-label="Search vehicles" className="pl-9" />
-          </div>
+          <SearchInput className="min-w-0 flex-1 lg:max-w-xs" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Search make, model or colour" aria-label="Search vehicles" />
           <Select items={SORT_ITEMS} value={sort} onValueChange={(v) => v && setSort(v as Sort)}>
             <SelectTrigger aria-label="Sort vehicles" className="h-10 w-48 shrink-0"><SelectValue /></SelectTrigger>
             <SelectContent>

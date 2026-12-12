@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CalendarCheck, Globe, MessageCircle, NotebookPen, Phone } from "lucide-react";
 
+import { FilterTabs } from "@/components/filter-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -139,23 +140,8 @@ export default function TestDrivesPage() {
       />
       <ErrorNote message={error} />
 
-      <div className="scroll-x mb-5 flex gap-5 overflow-x-auto border-b" role="tablist" aria-label="Filter by status">
-        {(["all", ...STATUSES] as const).map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={filter === s}
-            onClick={() => setFilter(s)}
-            className={cn(
-              "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              filter === s && "border-foreground font-medium text-foreground",
-            )}
-          >
-            {s === "all" ? "All" : label(s)}
-            <span className="tabular t-small text-muted-foreground">{counts[s]}</span>
-          </button>
-        ))}
-      </div>
+      <FilterTabs ariaLabel="Filter by status" className="mb-5 border-b" value={filter} onChange={setFilter}
+        tabs={(["all", ...STATUSES] as const).map((s) => ({ id: s, label: s === "all" ? "All" : label(s), count: counts[s] }))} />
 
       <div className="surface overflow-hidden">
         {loading && !data ? (

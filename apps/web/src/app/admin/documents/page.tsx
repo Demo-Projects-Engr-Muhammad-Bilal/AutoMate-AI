@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
-import { FileText, Loader2, RefreshCw, Search, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { FileText, Loader2, RefreshCw, Trash2, TriangleAlert, Upload } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -170,10 +171,7 @@ export default function DocumentsPage() {
 
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="t-h3">Documents</h2>
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents" aria-label="Search documents" className="pl-9" />
-        </div>
+        <SearchInput className="w-full max-w-xs" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents" aria-label="Search documents" />
       </div>
       <div className="border-y">
         {loading && !data ? (

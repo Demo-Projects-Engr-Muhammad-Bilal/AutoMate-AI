@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, MessageCircle, RotateCcw, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageCircle, RotateCcw } from "lucide-react";
 
+import { SearchInput } from "@/components/search-input";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STATUS_TONE, formatPrice, label } from "@/features/admin/format";
@@ -164,10 +164,7 @@ export function VehicleCatalogue({ cars, error, onRetry, onOpen }: { cars: Publi
       </div>
 
       <div className="mb-8 flex flex-col gap-3 border-y py-4 md:flex-row md:items-center">
-        <div className="relative md:max-w-xs md:flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by make, model or colour" aria-label="Search cars" className="pl-9" />
-        </div>
+        <SearchInput className="md:max-w-xs md:flex-1" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by make, model or colour" aria-label="Search cars" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:flex md:flex-1 md:justify-end">
           <Select items={{ [ALL]: "Any body type", ...Object.fromEntries(bodies.map((b) => [b, b])) }} value={body} onValueChange={(v) => v && setBody(v)}>
             <SelectTrigger aria-label="Body type" className="h-10 md:w-40"><SelectValue /></SelectTrigger>

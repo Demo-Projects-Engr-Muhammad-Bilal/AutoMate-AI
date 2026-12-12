@@ -1,9 +1,10 @@
 "use client";
 
-import { MessageCircle, Globe, Search } from "lucide-react";
+import { MessageCircle, Globe } from "lucide-react";
 
+import { FilterTabs } from "@/components/filter-tabs";
+import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { EmptyState, LoadingRows } from "@/features/admin/admin-shell";
 import { CONVERSATION_STATUS_LABEL, STATUS_TONE, customerName, timeAgo } from "@/features/admin/format";
@@ -50,27 +51,9 @@ export function ConversationList({ items, loading, selectedId, onSelect, view, o
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 border-b px-4 pt-2 pb-4">
-        <div role="tablist" aria-label="Inbox view" className="scroll-x flex gap-4 overflow-x-auto border-b">
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              role="tab"
-              aria-selected={view === v.id}
-              onClick={() => onView(v.id)}
-              className={cn(
-                "-mb-px shrink-0 border-b-2 border-transparent py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                view === v.id && "border-foreground font-medium text-foreground",
-              )}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
+        <FilterTabs ariaLabel="Inbox view" className="gap-4 border-b" value={view} onChange={onView} tabs={VIEWS} />
         <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input aria-label="Search by number or admin" placeholder="Search number…" value={query} onChange={(e) => onQuery(e.target.value)} className="pl-9" />
-          </div>
+          <SearchInput className="min-w-0 flex-1" aria-label="Search by number or admin" placeholder="Search number…" value={query} onChange={(e) => onQuery(e.target.value)} />
           <NativeSelect aria-label="Channel" value={channel} onChange={(e) => onChannel(e.target.value)} className="w-36 shrink-0">
             <option value="">All channels</option>
             <option value="website">Website</option>
