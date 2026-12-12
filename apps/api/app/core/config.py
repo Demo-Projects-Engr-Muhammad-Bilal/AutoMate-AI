@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # Comma-separated list of allowed browser origins.
     cors_origins: str = "http://localhost:3000"
 
-    max_history_messages: int = Field(default=20, ge=1, le=100)
+    max_history_messages: int = Field(default=30, ge=1, le=100)
     max_tool_rounds: int = Field(default=5, ge=1, le=10)
 
     # Embeddings (RAG). "gemini" in real environments, "mock" for offline tests.

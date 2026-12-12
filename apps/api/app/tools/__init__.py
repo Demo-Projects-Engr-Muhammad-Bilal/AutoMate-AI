@@ -30,6 +30,10 @@ class ToolContext:
     actions: list[dict] = field(default_factory=list)
     # Structured content shown with the reply (e.g. vehicle photo galleries).
     attachments: list[dict] = field(default_factory=list)
+    # Test-drive booking state for this reply (see services.bookings).
+    booking_draft: dict | None = None
+    booking_prepared: bool = False
+    booking_result: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -64,8 +68,9 @@ def run_tool(ctx: ToolContext, name: str, args: dict) -> dict:
         return {"ok": False, "error": f"Unknown tool {name}."}
     try:
         result = tool.handler(ctx, args or {})
-        ctx.actions.append({"tool": name, "ok": True})
-        return {"ok": True, **result}
+        ok = result.get("ok", True) is not False
+        ctx.actions.append({"tool": name, "ok": ok})
+        return {"ok": ok, **result}
     except AppError as exc:
         ctx.db.rollback()
         ctx.actions.append({"tool": name, "ok": False})

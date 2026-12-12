@@ -169,6 +169,7 @@ export type VehicleInput = Omit<Vehicle, "id" | "is_active" | "created_at" | "up
 
 export interface TestDrive {
   id: string;
+  reference: string;
   vehicle_id: string;
   vehicle: { id: string; display_name: string; availability: string; is_active: boolean };
   conversation_id: string | null;

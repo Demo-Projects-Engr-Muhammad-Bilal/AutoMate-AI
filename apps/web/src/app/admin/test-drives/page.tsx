@@ -84,7 +84,7 @@ function Booking({ r, onStatus, onNotes }: { r: TestDrive; onStatus: (s: TestDri
               <Phone className="size-3.5" aria-hidden /> {r.contact_number}
             </a>
             <p className="t-small mt-1 flex items-center gap-1.5 text-muted-foreground">
-              <ChannelIcon className="size-3.5" aria-label={label(r.channel)} role="img" /> {label(r.channel)}, {timeAgo(r.created_at)}
+              <ChannelIcon className="size-3.5" aria-label={label(r.channel)} role="img" /> {label(r.channel)}, {timeAgo(r.created_at)}, ref {r.reference}
               <span className="sr-only"> ({formatDateTime(r.created_at)})</span>
             </p>
           </div>

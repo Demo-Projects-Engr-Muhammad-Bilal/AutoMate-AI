@@ -6,10 +6,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.core.errors import BadRequestError
-from app.models import Conversation
-from app.services.test_drives import normalise_phone, parse_time, validate_slot
-from app.tools import ToolContext, run_tool
+from app.core.errors import AppError, BadRequestError
+from app.models import Conversation, TestDriveRequest
+from app.services.test_drives import create_test_drive_request, normalise_phone, parse_time, validate_slot
 
 NOW = datetime(2026, 12, 11, 10, 0, tzinfo=ZoneInfo("Asia/Karachi"))
 
@@ -45,17 +44,23 @@ def _conversation(db) -> uuid.UUID:
     return conv.id
 
 
-def test_tool_saves_request_as_new_and_never_confirms(db, make_vehicle):
-    car = make_vehicle()
-    ctx = ToolContext(db=db, channel="website", conversation_id=_conversation(db))
-    args = {"vehicle_id": car["id"], "customer_name": "Ali Khan", "contact_number": "0300 1234567",
-            "preferred_date": _future(), "preferred_time": "15:00"}
-    res = run_tool(ctx, "create_test_drive_request", args)
-    assert res["ok"] and res["status"] == "new" and res["already_submitted"] is False
-    assert "NOT a confirmed booking" in res["message"]
+def _book(db, conversation_id, car, channel="website", **override):
+    return create_test_drive_request(db, **{
+        "vehicle_id": car["id"], "customer_name": "Ali Khan", "contact_number": "0300 1234567",
+        "preferred_date": _future(), "preferred_time": "15:00", "channel": channel,
+        "conversation_id": conversation_id, **override})
 
-    again = run_tool(ctx, "create_test_drive_request", args)  # model retried the same call
-    assert again["request_id"] == res["request_id"] and again["already_submitted"] is True
+
+def test_request_is_saved_as_new_and_not_duplicated(db, make_vehicle):
+    car = make_vehicle()
+    conv = _conversation(db)
+    request, created = _book(db, conv, car)
+    assert created and request.status == "new" and request.reference.startswith("TD-")
+    again, created_again = _book(db, conv, car)
+    assert not created_again and again.id == request.id
+    # The same person booking the same slot from a new chat is still one request.
+    other, created_other = _book(db, _conversation(db), car, contact_number="03001234567")
+    assert not created_other and other.id == request.id
 
 
 @pytest.mark.parametrize("override,fragment", [
@@ -65,41 +70,36 @@ def test_tool_saves_request_as_new_and_never_confirms(db, make_vehicle):
     ({"customer_name": "x"}, "name"),
     ({"vehicle_id": str(uuid.uuid4())}, "not in the current inventory"),
 ])
-def test_tool_rejects_invalid_requests(db, make_vehicle, override, fragment):
+def test_invalid_requests_are_rejected(db, make_vehicle, override, fragment):
     car = make_vehicle()
-    ctx = ToolContext(db=db, channel="website", conversation_id=_conversation(db))
-    args = {"vehicle_id": car["id"], "customer_name": "Ali Khan", "contact_number": "03001234567",
-            "preferred_date": _future(), "preferred_time": "15:00", **override}
-    res = run_tool(ctx, "create_test_drive_request", args)
-    assert res["ok"] is False and fragment in res["error"]
+    with pytest.raises(AppError) as error:
+        _book(db, _conversation(db), car, **override)
+    assert fragment in error.value.message
+    assert db.query(TestDriveRequest).count() == 0
 
 
 def test_sold_or_inactive_vehicle_cannot_be_test_driven(db, client, admin_headers, make_vehicle):
     sold = make_vehicle(availability="sold")
     hidden = make_vehicle()
     client.post(f"/api/admin/vehicles/{hidden['id']}/deactivate", headers=admin_headers)
-    ctx = ToolContext(db=db, channel="website")
     for car in (sold, hidden):
-        res = run_tool(ctx, "create_test_drive_request", {
-            "vehicle_id": car["id"], "customer_name": "Ali Khan", "contact_number": "03001234567",
-            "preferred_date": _future(), "preferred_time": "15:00"})
-        assert res["ok"] is False
+        with pytest.raises(AppError):
+            _book(db, None, car)
 
 
 def test_admin_lists_and_updates_requests(db, client, admin_headers, make_vehicle):
     car = make_vehicle()
-    ctx = ToolContext(db=db, channel="whatsapp", conversation_id=_conversation(db))
-    req = run_tool(ctx, "create_test_drive_request", {
-        "vehicle_id": car["id"], "customer_name": "Sara Ahmed", "contact_number": "+923001112233",
-        "preferred_date": _future(5), "preferred_time": "11:30"})
+    request, _ = _book(db, _conversation(db), car, channel="whatsapp", customer_name="Sara Ahmed",
+                       contact_number="+923001112233", preferred_date=_future(5), preferred_time="11:30")
 
     listed = client.get("/api/admin/test-drives", headers=admin_headers).json()
     assert len(listed) == 1 and listed[0]["vehicle"]["display_name"] == "2022 Toyota Corolla Altis 1.6"
     assert listed[0]["channel"] == "whatsapp" and listed[0]["status"] == "new"
+    assert listed[0]["reference"] == request.reference
 
-    res = client.patch(f"/api/admin/test-drives/{req['request_id']}",
+    res = client.patch(f"/api/admin/test-drives/{request.id}",
                        json={"status": "confirmed", "admin_notes": "Called, confirmed for Friday"}, headers=admin_headers)
     assert res.status_code == 200 and res.json()["status"] == "confirmed"
-    assert client.patch(f"/api/admin/test-drives/{req['request_id']}", json={"status": "maybe"},
+    assert client.patch(f"/api/admin/test-drives/{request.id}", json={"status": "maybe"},
                         headers=admin_headers).status_code == 422
     assert client.get("/api/admin/test-drives", params={"status": "new"}, headers=admin_headers).json() == []

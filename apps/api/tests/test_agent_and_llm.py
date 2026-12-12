@@ -45,7 +45,7 @@ def test_agent_refuses_history_without_trailing_user_message():
 
 def test_system_prompt_forbids_fabrication():
     lowered = SYSTEM_PROMPT.lower()
-    for phrase in ("never invent vehicle prices", "never claim that a test drive"):
+    for phrase in ("never invent vehicle prices", "never say a test drive is booked"):
         assert phrase in lowered
 
 

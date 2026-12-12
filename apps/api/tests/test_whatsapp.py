@@ -185,14 +185,19 @@ def test_test_drive_on_whatsapp_uses_the_customers_number(app, client, wa_env, s
     from datetime import date, timedelta
     day = (date.today() + timedelta(days=3)).isoformat()
     llm = ScriptedLLM(
-        LLMResponse(tool_calls=[ToolCall("c1", "create_test_drive_request", {
+        LLMResponse(tool_calls=[ToolCall("c1", "prepare_test_drive", {
             "vehicle_id": car["id"], "customer_name": "Ali", "preferred_date": day, "preferred_time": "11:00"})]),
+        LLMResponse(text="Shall I send this request?"),
+        LLMResponse(tool_calls=[ToolCall("c2", "confirm_test_drive", {})]),
         LLMResponse(text="Your request has been received."),
     )
     app.dependency_overrides[get_llm_client] = lambda: llm
     post(client, payload("Book it for Ali"))
+    assert db.query(TestDriveRequest).count() == 0  # a summary is not a booking
+    post(client, payload("Yes please", wamid="wamid.SECOND"))
     req = db.query(TestDriveRequest).one()
     assert req.contact_number == "+" + WA_ID and req.channel == "whatsapp" and req.status == "new"
+    assert req.reference in sender.sent[-1][2]
 
 
 def test_non_text_messages_get_a_polite_reply(client, wa_env, sender, db):

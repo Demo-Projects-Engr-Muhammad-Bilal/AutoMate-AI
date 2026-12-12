@@ -33,7 +33,7 @@ def test_tool_loop_feeds_results_back_to_the_model(db, make_vehicle):
     _, second_history, tool_names = llm.seen[1]
     result = second_history[-1]
     assert isinstance(result, ToolResult) and result.result["vehicles"][0]["vehicle_id"] == car["id"]
-    assert {"search_cars", "create_test_drive_request", "search_knowledge_base",
+    assert {"search_cars", "prepare_test_drive", "confirm_test_drive", "search_knowledge_base",
             "request_human_handover"} <= set(tool_names)
     assert ctx.actions == [{"tool": "search_cars", "ok": True}]
 
@@ -51,7 +51,7 @@ def test_system_prompt_has_today_and_grounding_rules():
     prompt = build_system_prompt("whatsapp", with_tools=True)
     assert "Current channel: whatsapp" in prompt and "Today is" in prompt
     lowered = " ".join(prompt.lower().split())
-    assert "never a confirmed booking" in lowered and "do not suggest cars that the tools did not return" in lowered
+    assert "only the team confirms it" in lowered and "nothing is saved yet" in lowered and "do not suggest cars that the tools did not return" in lowered
 
 
 def test_vehicle_ids_from_earlier_replies_are_given_back_to_the_model(client, session_id, make_vehicle, app):

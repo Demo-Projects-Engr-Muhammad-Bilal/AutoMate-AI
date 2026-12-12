@@ -34,6 +34,7 @@ class TestDriveOut(BaseModel):
     admin_notes: str | None
     created_at: datetime
     updated_at: datetime
+    reference: str
 
 
 class TestDriveUpdate(BaseModel):

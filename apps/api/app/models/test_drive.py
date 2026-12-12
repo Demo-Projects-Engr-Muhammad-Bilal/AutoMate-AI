@@ -38,3 +38,8 @@ class TestDriveRequest(Base):
     )
 
     vehicle: Mapped[Vehicle] = relationship(lazy="joined")
+
+    @property
+    def reference(self) -> str:
+        """Short reference a customer can quote; the admin screen shows the same one."""
+        return "TD-" + self.id.hex[:8].upper()
