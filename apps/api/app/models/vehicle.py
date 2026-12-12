@@ -10,10 +10,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.session import Base
 
-TRANSMISSIONS = ("automatic", "manual", "cvt", "dct", "other")
-FUEL_TYPES = ("petrol", "diesel", "hybrid", "plug_in_hybrid", "electric", "cng", "lpg", "other")
-CONDITIONS = ("new", "used", "certified_pre_owned")
-AVAILABILITY = ("available", "reserved", "sold")
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 

@@ -9,9 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
 
-CHANNELS = ("website", "whatsapp")
 ROLES = ("user", "assistant")
-CONVERSATION_STATUSES = ("active", "handover", "human", "closed")
 # active: AI answers | handover: waiting for a person, AI paused | human: claimed by an admin, AI paused | closed: resolved
 
 

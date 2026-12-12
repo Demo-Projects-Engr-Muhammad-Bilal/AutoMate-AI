@@ -9,8 +9,6 @@ from sqlalchemy.orm import Mapped, deferred, mapped_column
 from app.database.session import Base
 from app.database.types import EmbeddingVector
 
-DOCUMENT_STATUSES = ("uploaded", "processing", "ready", "failed")
-
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)

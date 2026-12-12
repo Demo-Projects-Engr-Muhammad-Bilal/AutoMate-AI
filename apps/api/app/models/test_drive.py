@@ -9,8 +9,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.session import Base
 from app.models.vehicle import Vehicle
 
-TEST_DRIVE_STATUSES = ("new", "contacted", "confirmed", "completed", "cancelled")
-
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)

@@ -40,7 +40,6 @@ def require_role(minimum: str):
 
 Admin = Annotated[AdminPrincipal, Depends(require_admin)]  # any admin (agent and above)
 Manager = Annotated[AdminPrincipal, Depends(require_role("admin"))]  # admin or owner
-Owner = Annotated[AdminPrincipal, Depends(require_role("owner"))]
 
 
 def client_ip(request: Request) -> str:

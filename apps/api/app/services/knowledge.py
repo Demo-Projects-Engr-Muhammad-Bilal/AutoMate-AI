@@ -189,6 +189,29 @@ def process_document(db: Session, embedder: EmbeddingClient, document_id: uuid.U
     return doc
 
 
+def get_document(db: Session, document_id: uuid.UUID) -> KnowledgeDocument:
+    doc = db.get(KnowledgeDocument, document_id)
+    if doc is None:
+        raise NotFoundError("Document not found.")
+    return doc
+
+
+def restart_processing(
+    db: Session, storage: StorageClient, document_id: uuid.UUID, access_token: str
+) -> tuple[KnowledgeDocument, bytes]:
+    """Reset a stored document for another processing run and return its file."""
+    doc = db.get(KnowledgeDocument, document_id)
+    if doc is None or not doc.storage_path:
+        raise NotFoundError("Document not found.")
+    if doc.status == "processing":
+        raise BadRequestError("This document is already being processed.")
+    data = storage.download(doc.storage_path, access_token)
+    doc.status, doc.error_message = "uploaded", None
+    db.commit()
+    db.refresh(doc)
+    return doc, data
+
+
 def delete_document(db: Session, storage: StorageClient, document_id: uuid.UUID, access_token: str) -> None:
     doc = db.get(KnowledgeDocument, document_id)
     if doc is None:
