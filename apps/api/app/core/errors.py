@@ -23,6 +23,7 @@ class AppError(Exception):
         super().__init__(message or self.public_message)
         self.message = message or self.public_message
         self.conversation_id = None  # set when the error happened inside a conversation
+        self.retry_after: int | None = None  # seconds, sent as Retry-After
 
 
 class NotFoundError(AppError):
@@ -93,7 +94,9 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
         extra = {"conversation_id": str(exc.conversation_id)} if exc.conversation_id else {}
-        return JSONResponse(status_code=exc.status_code, content=_error_body(exc.code, exc.message, **extra))
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        return JSONResponse(status_code=exc.status_code, headers=headers,
+                            content=_error_body(exc.code, exc.message, **extra))
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

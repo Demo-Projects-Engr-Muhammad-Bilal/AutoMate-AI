@@ -1,5 +1,3 @@
-import os
-
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
@@ -42,10 +40,6 @@ def health() -> JSONResponse:
             "supabase_url_valid": bool(settings.supabase_base_url and settings.supabase_base_url.startswith("https://")
                                        and ".supabase.co" in settings.supabase_base_url),
             "publishable_key_set": bool(settings.supabase_publishable_key),
-            # Names (never values) of Supabase-like variables the process can see, with
-            # "set"/"empty", to catch misnamed keys (e.g. a trailing space) or blank values.
-            "env_seen": {repr(name): ("set" if value.strip() else "empty")
-                         for name, value in os.environ.items() if "SUPABASE" in name.upper()},
         },
     }
     return JSONResponse(status_code=200 if db_ok else 503, content=body)

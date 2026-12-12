@@ -1,0 +1,153 @@
+"""Rate limiting shared by every backend instance.
+
+Counters live in the `rate_limits` table (fixed windows, updated with one atomic upsert), so limits
+hold across restarts and several instances. If the database cannot be reached the same rules are
+applied with in-process counters: limiting stays on, it just stops being shared.
+
+Only salted hashes of IPs, session ids and phone numbers are stored or logged.
+"""
+
+import hashlib
+import logging
+import random
+import threading
+import time
+from dataclasses import dataclass
+
+from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+from app.core.config import get_settings
+from app.core.errors import RateLimitedError
+from app.database.session import get_engine
+from app.models.rate_limit import RateLimitCounter
+
+logger = logging.getLogger(__name__)
+
+_memory: dict[tuple[str, int], int] = {}
+_memory_lock = threading.Lock()
+_CLEANUP_CHANCE = 0.01
+_RETENTION_SECONDS = 2 * 86400
+
+
+@dataclass(frozen=True)
+class Rule:
+    limit: int
+    window: int  # seconds
+
+
+def parse_rules(spec: str) -> list[Rule]:
+    """ "10/60,100/3600" -> at most 10 per minute and 100 per hour. An empty string disables."""
+    rules = []
+    for part in filter(None, (p.strip() for p in spec.split(","))):
+        limit, _, window = part.partition("/")
+        rule = Rule(int(limit), int(window))
+        if rule.limit < 1 or rule.window < 1:
+            raise ValueError(f"Invalid rate limit: {part}")
+        rules.append(rule)
+    return rules
+
+
+def _key(scope: str, value: str) -> str:
+    settings = get_settings()
+    salt = settings.rate_limit_salt or settings.database_url
+    return hashlib.sha256(f"{salt}|{scope}|{value}".encode()).hexdigest()
+
+
+def _increment(key: str, window_start: int) -> int:
+    engine = get_engine()
+    insert = sqlite_insert if engine.dialect.name == "sqlite" else pg_insert
+    statement = (
+        insert(RateLimitCounter)
+        .values(key=key, window_start=window_start, count=1)
+        .on_conflict_do_update(index_elements=["key", "window_start"],
+                               set_={"count": RateLimitCounter.count + 1})
+        .returning(RateLimitCounter.count)
+    )
+    with engine.begin() as conn:
+        count = conn.execute(statement).scalar_one()
+        if random.random() < _CLEANUP_CHANCE:
+            conn.execute(delete(RateLimitCounter).where(
+                RateLimitCounter.window_start < int(time.time()) - _RETENTION_SECONDS))
+    return count
+
+
+def _count(key: str, window_start: int) -> int:
+    try:
+        return _increment(key, window_start)
+    except Exception as exc:  # never let the limiter's storage take the site down
+        logger.error("Rate limit storage failed (%s); using in-process counters", type(exc).__name__)
+        with _memory_lock:
+            if len(_memory) > 10_000:
+                _memory.clear()
+            _memory[(key, window_start)] = _memory.get((key, window_start), 0) + 1
+            return _memory[(key, window_start)]
+
+
+class Exceeded(RateLimitedError):
+    def __init__(self, retry_after: int, first: bool):
+        wait = f"{retry_after} seconds" if retry_after <= 90 else "a while"
+        super().__init__(f"You're sending requests too quickly. Please wait {wait} and try again.")
+        self.retry_after = retry_after
+        self.first = first  # the first rejection in this window (to warn a WhatsApp customer only once)
+
+
+def hit(scope: str, value: str, rules: list[Rule], now: float | None = None) -> None:
+    """Count one request against every rule; raise `Exceeded` at the first rule it breaks."""
+    now = time.time() if now is None else now
+    for rule in rules:
+        window_start = int(now) // rule.window * rule.window
+        key = _key(f"{scope}:{rule.window}", value)
+        count = _count(key, window_start)
+        if count > rule.limit:
+            retry_after = max(1, window_start + rule.window - int(now))
+            logger.warning("Rate limited scope=%s window=%ss key=%s", scope, rule.window, key[:8])
+            raise Exceeded(retry_after, first=count == rule.limit + 1)
+
+
+def clear(scope: str, value: str, rules: list[Rule]) -> None:
+    keys = [_key(f"{scope}:{rule.window}", value) for rule in rules]
+    with _memory_lock:
+        for stored in [k for k in _memory if k[0] in keys]:
+            del _memory[stored]
+    try:
+        with get_engine().begin() as conn:
+            conn.execute(delete(RateLimitCounter).where(RateLimitCounter.key.in_(keys)))
+    except Exception as exc:
+        logger.error("Rate limit reset failed (%s)", type(exc).__name__)
+
+
+# ---------- what is limited --------------------------------------------------------------------
+
+def _enforce(checks: list[tuple[str, str, str]]) -> None:
+    if not get_settings().rate_limit_enabled:
+        return
+    for scope, value, spec in checks:
+        hit(scope, value, parse_rules(spec))
+
+
+def check_chat(ip: str, session_id: str, message: str, new_conversation: bool) -> None:
+    """A website chat message. The IP rules hold however many session ids are invented; the
+    site-wide budget is counted last, so rejected callers do not use it up."""
+    s = get_settings()
+    checks = [("chat-ip", ip, s.rate_limit_chat_ip),
+              ("chat-session", session_id, s.rate_limit_chat_session),
+              ("chat-repeat", f"{session_id}|{message.strip().casefold()}", s.rate_limit_chat_repeat)]
+    if new_conversation:
+        checks.append(("chat-new", ip, s.rate_limit_chat_new_ip))
+    checks.append(("ai-global", "all", s.rate_limit_ai_global))
+    _enforce(checks)
+
+
+def check_whatsapp(wa_id: str) -> None:
+    s = get_settings()
+    _enforce([("whatsapp", wa_id, s.rate_limit_whatsapp), ("ai-global", "all", s.rate_limit_ai_global)])
+
+
+def check_public_read(ip: str) -> None:
+    _enforce([("public-read", ip, get_settings().rate_limit_public_read)])
+
+
+def check_admin(ip: str) -> None:
+    _enforce([("admin", ip, get_settings().rate_limit_admin_ip)])

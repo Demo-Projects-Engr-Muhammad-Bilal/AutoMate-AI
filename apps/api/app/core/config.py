@@ -75,6 +75,23 @@ class Settings(BaseSettings):
     # Optional: comma-separated wa_ids allowed to use the bot (empty = everyone who messages the number).
     whatsapp_allowed_numbers: str = ""
 
+    # Rate limits, "count/seconds" rules separated by commas (an empty value disables that rule).
+    rate_limit_enabled: bool = True
+    rate_limit_chat_ip: str = "10/60,60/3600,200/86400"
+    rate_limit_chat_session: str = "4/10,8/60,60/3600"
+    rate_limit_chat_repeat: str = "3/60"  # the same text in one session
+    rate_limit_chat_new_ip: str = "10/3600,30/86400"  # new conversations, so new sessions don't help
+    rate_limit_ai_global: str = "1500/86400"  # AI-answered messages site-wide, website and WhatsApp
+    rate_limit_whatsapp: str = "8/60,60/3600,200/86400"  # per customer number
+    rate_limit_public_read: str = "120/60"
+    rate_limit_admin_ip: str = "600/60"
+    rate_limit_salt: str | None = None  # salts the stored hashes; defaults to the database URL
+    # Header the hosting proxy overwrites with the real client address (Render sits behind Cloudflare).
+    client_ip_header: str = "cf-connecting-ip"
+
+    # Characters of stored history sent to the model, newest first.
+    max_history_chars: int = Field(default=24_000, ge=2_000, le=200_000)
+
     showroom_timezone: str = "Asia/Karachi"
     default_currency: str = "PKR"
 
@@ -98,6 +115,17 @@ class Settings(BaseSettings):
         for prefix in ("postgres://", "postgresql://"):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix):]
+        return value
+
+    @field_validator("rate_limit_chat_ip", "rate_limit_chat_session", "rate_limit_chat_repeat",
+                     "rate_limit_chat_new_ip", "rate_limit_ai_global", "rate_limit_whatsapp",
+                     "rate_limit_public_read", "rate_limit_admin_ip")
+    @classmethod
+    def valid_rules(cls, value: str) -> str:
+        for part in filter(None, (p.strip() for p in value.split(","))):
+            limit, _, window = part.partition("/")
+            if not (limit.isdigit() and window.isdigit() and int(limit) > 0 and int(window) > 0):
+                raise ValueError('rate limits are written as "count/seconds", e.g. "10/60,100/3600"')
         return value
 
     @model_validator(mode="after")

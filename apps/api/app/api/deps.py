@@ -3,8 +3,10 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.database.session import get_db
+from app.services import rate_limit
 from app.services.roles import at_least
 from app.services.auth import AdminPrincipal, TokenVerifier, authorize_admin, get_token_verifier
 
@@ -43,5 +45,17 @@ Manager = Annotated[AdminPrincipal, Depends(require_role("admin"))]  # admin or 
 
 
 def client_ip(request: Request) -> str:
+    header = get_settings().client_ip_header
+    trusted = request.headers.get(header, "").strip() if header else ""
+    if trusted:
+        return trusted
     forwarded = request.headers.get("X-Forwarded-For", "")
     return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+def limit_public_reads(request: Request) -> None:
+    rate_limit.check_public_read(client_ip(request))
+
+
+def limit_admin_requests(request: Request) -> None:
+    rate_limit.check_admin(client_ip(request))

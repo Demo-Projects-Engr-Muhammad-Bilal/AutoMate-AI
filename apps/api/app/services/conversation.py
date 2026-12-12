@@ -82,7 +82,17 @@ def load_history(db: Session, conversation_id: uuid.UUID, limit: int) -> list[Ch
         .order_by(Message.created_at.desc())
         .limit(limit)
     ).all()
-    return [_model_view(m) for m in reversed(rows)]
+    return _within_budget([_model_view(m) for m in reversed(rows)], get_settings().max_history_chars)
+
+
+def _within_budget(turns: list[ChatTurn], max_chars: int) -> list[ChatTurn]:
+    """Drop the oldest turns once the history is too long. The newest one is always kept."""
+    used = 0
+    for i in range(len(turns) - 1, -1, -1):
+        used += len(turns[i].content)
+        if used > max_chars and i < len(turns) - 1:
+            return turns[i + 1:]
+    return turns
 
 
 def _ai_reply(llm: LLMClient, channel: str, history: list[ChatTurn], ctx: ToolContext) -> str:

@@ -7,10 +7,8 @@
 """
 
 import logging
-import threading
 import time
 import uuid
-from collections import defaultdict, deque
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -27,6 +25,7 @@ from app.core.errors import (
     ServiceNotConfiguredError,
 )
 from app.models.admin import AdminUser
+from app.services import rate_limit
 
 logger = logging.getLogger(__name__)
 
@@ -186,29 +185,23 @@ def revoke_session(access_token: str) -> bool:
 # ---------- login throttling ---------------------------------------------------------------
 
 class LoginLimiter:
-    """In-memory sliding window per client and per email. Render free runs one instance."""
+    """Per client and per email, counted in the shared rate-limit store."""
 
     def __init__(self, attempts: int = 5, window_seconds: int = 300):
-        self.attempts, self.window = attempts, window_seconds
-        self._hits: dict[str, deque] = defaultdict(deque)
-        self._lock = threading.Lock()
+        self.rules = [rate_limit.Rule(attempts, window_seconds)]
 
     def check(self, *keys: str) -> None:
-        now = time.monotonic()
-        with self._lock:
-            for key in keys:
-                hits = self._hits[key]
-                while hits and now - hits[0] > self.window:
-                    hits.popleft()
-                if len(hits) >= self.attempts:
-                    raise RateLimitedError()
-            for key in keys:
-                self._hits[key].append(now)
+        for key in keys:
+            try:
+                rate_limit.hit("login", key, self.rules)
+            except rate_limit.Exceeded as exc:
+                error = RateLimitedError()
+                error.retry_after = exc.retry_after
+                raise error from None
 
     def reset(self, *keys: str) -> None:
-        with self._lock:
-            for key in keys:
-                self._hits.pop(key, None)
+        for key in keys:
+            rate_limit.clear("login", key, self.rules)
 
 
 login_limiter = LoginLimiter()

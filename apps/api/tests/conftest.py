@@ -15,6 +15,7 @@ import uuid
 import pytest
 
 os.environ["APP_ENV"] = "test"
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # test_rate_limit.py turns it on
 os.environ["LLM_PROVIDER"] = "mock"
 os.environ["EMBEDDING_PROVIDER"] = "mock"
 os.environ["RAG_MIN_SIMILARITY"] = "0.2"
@@ -78,7 +79,7 @@ def clean_database():
     else:
         with engine.begin() as conn:
             conn.exec_driver_sql(
-                "truncate table public.conversation_events, public.whatsapp_messages, public.document_chunks, public.knowledge_documents, public.test_drive_requests, "
+                "truncate table public.rate_limits, public.conversation_events, public.whatsapp_messages, public.document_chunks, public.knowledge_documents, public.test_drive_requests, "
                 "public.vehicles, public.messages, public.conversations, public.admin_users cascade"
             )
     yield

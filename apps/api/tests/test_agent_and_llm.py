@@ -250,5 +250,5 @@ def test_health_reports_admin_config_without_values(client):
     body = client.get("/health").json()
     auth = body["admin_auth"]
     assert (auth["supabase_url_set"], auth["supabase_url_valid"], auth["publishable_key_set"]) == (True, True, True)
-    assert auth["env_seen"]["'SUPABASE_URL'"] == "set"
+    assert "env_seen" not in auth
     assert "sb_publishable_test" not in str(body)

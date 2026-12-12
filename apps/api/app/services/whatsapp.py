@@ -21,6 +21,7 @@ from app.core.errors import AppError
 from app.integrations.whatsapp import WhatsAppSendError, WhatsAppSender
 from app.models.conversation import Conversation, Message
 from app.models.whatsapp import WhatsAppMessage
+from app.services import rate_limit
 from app.services.attachments import safe_attachments
 from app.services.conversation import handle_customer_message
 from app.services.llm import LLMClient
@@ -33,6 +34,8 @@ MAX_PHOTOS = 5
 UNSUPPORTED_REPLY = "Sorry, I can only read text messages at the moment. Please type your question."
 FAILURE_REPLY = ("Sorry, I'm having trouble answering right now. Please try again in a few minutes, "
                  "or reply \"human\" and our showroom team will contact you.")
+BUSY_REPLY = ("You're sending messages very quickly. Please wait a few minutes and write again, "
+              "and we'll be happy to help.")
 _STATUS_ORDER = {"accepted": 0, "sent": 1, "delivered": 2, "read": 3}
 
 
@@ -264,6 +267,15 @@ def process_inbound(session_factory: sessionmaker, llm: LLMClient, sender: Whats
                 _send(db, sender, msg.wa_id, conv_id, None, "text", lambda s: s.send_text(msg.wa_id, UNSUPPORTED_REPLY))
             _set_inbound(db, msg.wa_message_id, "ignored", conv_id, error=f"Unsupported type: {msg.kind}")
             return
+        if conv is None or conv.status == "active":  # messages for a person are always kept
+            try:
+                rate_limit.check_whatsapp(msg.wa_id)
+            except rate_limit.Exceeded as exc:
+                if exc.first:  # one notice per window, so a flood does not get a flood back
+                    _send(db, sender, msg.wa_id, conv_id, None, "text",
+                          lambda s: s.send_text(msg.wa_id, BUSY_REPLY))
+                _set_inbound(db, msg.wa_message_id, "ignored", conv_id, error="Rate limited")
+                return
         _set_inbound(db, msg.wa_message_id, "processing", conv_id)
         try:
             conversation, reply = handle_customer_message(

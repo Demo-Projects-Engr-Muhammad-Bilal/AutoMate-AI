@@ -1,11 +1,13 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
+from app.api.deps import client_ip, limit_public_reads
 from app.database.session import get_db
 from app.schemas.chat import ChatRequest, ChatResponse, ConversationOut, MessageOut
+from app.services import rate_limit
 from app.services.conversation import get_customer_conversation, handle_customer_message
 from app.services.llm import LLMClient, get_llm_client
 
@@ -16,8 +18,10 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 @router.post("/chat", response_model=ChatResponse)
 def send_chat_message(
-    payload: ChatRequest, db: DbSession, llm: Annotated[LLMClient, Depends(get_llm_client)]
+    payload: ChatRequest, request: Request, db: DbSession, llm: Annotated[LLMClient, Depends(get_llm_client)]
 ) -> ChatResponse:
+    rate_limit.check_chat(client_ip(request), payload.session_id, payload.message,
+                          new_conversation=payload.conversation_id is None)
     conversation, reply = handle_customer_message(
         db,
         llm,
@@ -30,7 +34,8 @@ def send_chat_message(
                         reply=MessageOut.model_validate(reply) if reply else None)
 
 
-@router.get("/conversations/{conversation_id}", response_model=ConversationOut)
+@router.get("/conversations/{conversation_id}", response_model=ConversationOut,
+            dependencies=[Depends(limit_public_reads)])
 def read_conversation(
     conversation_id: uuid.UUID,
     db: DbSession,
