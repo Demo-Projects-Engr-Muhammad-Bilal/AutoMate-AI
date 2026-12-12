@@ -114,6 +114,12 @@ export function warmUpBackend(): void {
   fetch(`${API_URL}/health`, { method: "GET" }).catch(() => undefined);
 }
 
+/** The showroom assistant forgets this browser: its chats and what it learned. */
+export function deleteChat(sessionId: string): Promise<void> {
+  const query = new URLSearchParams({ session_id: sessionId });
+  return request<void>(`/api/chat?${query}`, { method: "DELETE" });
+}
+
 export function getConversation(conversationId: string, sessionId: string): Promise<ConversationResponse> {
   const query = new URLSearchParams({ session_id: sessionId });
   return request<ConversationResponse>(`/api/conversations/${encodeURIComponent(conversationId)}?${query}`);

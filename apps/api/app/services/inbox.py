@@ -62,6 +62,8 @@ def send_reply(db: Session, sender: WhatsAppSender | None, conversation_id: uuid
 
     if conversation.status == "closed":
         raise BadRequestError("This conversation is resolved. Resume the AI or wait for the customer to write again.")
+    if conversation.customer_deleted_at is not None:
+        raise BadRequestError("The customer deleted this chat, so they would not see a reply.")
     if conversation.status != "human" or conversation.assigned_to != actor.user_id:
         if conversation.status in ("handover", "active") or conversation.assigned_to is None:
             conversation = handover.claim(db, conversation_id, actor)  # replying implies taking it

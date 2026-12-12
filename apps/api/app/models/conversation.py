@@ -31,6 +31,7 @@ class Conversation(Base):
     assigned_email: Mapped[str | None] = mapped_column(String(320))
     assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    customer_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now, server_default=func.now()
@@ -39,6 +40,17 @@ class Conversation(Base):
     messages: Mapped[list["Message"]] = relationship(
         back_populates="conversation", order_by="Message.created_at", cascade="all, delete-orphan"
     )
+
+
+class CustomerMemory(Base):
+    """Notes the assistant keeps about one customer (see app/services/memory.py)."""
+
+    __tablename__ = "customer_memories"
+
+    channel: Mapped[str] = mapped_column(String(20), primary_key=True)
+    customer_ref: Mapped[str] = mapped_column(String(120), primary_key=True)
+    notes: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
 
 
 class Message(Base):

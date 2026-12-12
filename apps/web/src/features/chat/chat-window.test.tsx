@@ -239,4 +239,30 @@ describe("ChatWindow", () => {
     expect(screen.getAllByText("Showroom team").length).toBeGreaterThan(0);
     expect(screen.getByText(/chatting with the showroom team/i)).toBeInTheDocument();
   }, 15000);
+
+  it("deletes the chat after confirming and starts over as a new visitor", async () => {
+    localStorage.clear();
+    let session = "";
+    const api = vi.fn<FetchHandler>().mockImplementation((url, init) => {
+      if (init?.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
+      session = JSON.parse(String(init?.body)).session_id;
+      return jsonResponse(200, reply("Hello!"));
+    });
+    stubFetch(api);
+    const user = userEvent.setup();
+    render(<ChatWindow />);
+    await user.type(screen.getByLabelText("Message"), "Hi");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText("Hello!");
+    const before = session;
+
+    await user.click(screen.getByRole("button", { name: "Delete chat" }));
+    expect(api).toHaveBeenCalledTimes(1); // nothing is deleted before confirming
+    await user.click(screen.getByRole("button", { name: "Delete chat" }));
+
+    await waitFor(() => expect(screen.queryByText("Hello!")).not.toBeInTheDocument());
+    expect(api.mock.calls[1][0]).toContain(`/api/chat?session_id=${before}`);
+    expect(localStorage.getItem("automate-ai.conversation-id")).toBeNull();
+    expect(localStorage.getItem("automate-ai.session-id")).not.toBe(before);
+  });
 });

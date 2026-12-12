@@ -14,6 +14,7 @@ export const EVENT_LABEL: Record<string, string> = {
   released: "Released to the queue",
   resolved: "Resolved",
   ai_resumed: "AI resumed",
+  deleted_by_customer: "Customer deleted this chat",
   reopened_by_customer: "Customer wrote again; AI resumed",
 };
 

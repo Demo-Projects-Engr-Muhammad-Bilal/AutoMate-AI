@@ -79,7 +79,7 @@ def clean_database():
     else:
         with engine.begin() as conn:
             conn.exec_driver_sql(
-                "truncate table public.rate_limits, public.conversation_events, public.whatsapp_messages, public.document_chunks, public.knowledge_documents, public.test_drive_requests, "
+                "truncate table public.customer_memories, public.rate_limits, public.conversation_events, public.whatsapp_messages, public.document_chunks, public.knowledge_documents, public.test_drive_requests, "
                 "public.vehicles, public.messages, public.conversations, public.admin_users cascade"
             )
     yield

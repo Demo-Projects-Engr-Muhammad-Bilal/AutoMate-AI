@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowUp, Plus, RotateCcw, Trash2, TriangleAlert, X } from "lucide-react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { MessageMarkdown } from "@/components/chat/message-markdown";
 import { MessageAttachments } from "@/components/chat/vehicle-gallery";
@@ -22,7 +23,8 @@ const MAX_LENGTH = 2000;
 export function ChatWindow({ prefill, className, variant = "card", onClose }: { prefill?: { text: string; nonce: number }; className?: string; variant?: "card" | "drawer"; onClose?: () => void }) {
   const [input, setInput] = useState("");
   const clearInput = useCallback(() => setInput(""), []);
-  const { messages, sending, error, lastFailed, slow, status, awaitingTeam, send, reset: startNewChat } = useChat(clearInput);
+  const { messages, sending, error, lastFailed, slow, status, awaitingTeam, remembered, send, reset: startNewChat, forget } = useChat(clearInput);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Drop externally supplied text into the composer (adjusting state during render, keyed on the nonce).
@@ -108,6 +110,11 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
               <Plus aria-hidden /> <span className="hidden sm:inline">New chat</span>
             </Button>
           )}
+          {(remembered || messages.length > 0) && (
+            <Button variant="ghost" size="icon" onClick={() => setConfirmingDelete(true)} disabled={sending} aria-label="Delete chat">
+              <Trash2 aria-hidden />
+            </Button>
+          )}
           {onClose && (
             <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant"><X aria-hidden /></Button>
           )}
@@ -120,6 +127,9 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
             <p className="t-h3">Hi, how can we help today?</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Ask about the showroom, the cars you&apos;re considering, or booking a test drive.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              The assistant remembers you on this device. You can delete your chat at any time.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               {SUGGESTIONS.map((s) => (
@@ -205,6 +215,16 @@ export function ChatWindow({ prefill, className, variant = "card", onClose }: { 
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title="Delete your chat?"
+        description="The assistant will forget our conversations and what it learned about you, and you won't see them again. The showroom keeps a record, and test-drive requests you already sent stay with the team."
+        confirmLabel="Delete chat"
+        destructive
+        onConfirm={forget}
+      />
 
       <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <label htmlFor="chat-input" className="sr-only">

@@ -19,6 +19,7 @@ from app.services.attachments import strip_image_urls
 from app.services.bookings import describe_draft, describe_outcome
 from app.services.handover import record_event
 from app.services.llm import ChatTurn, LLMClient
+from app.services.memory import get_notes
 from app.services.reply_guards import guard_booking_claims
 from app.tools import ToolContext
 
@@ -28,7 +29,8 @@ def get_customer_conversation(
 ) -> Conversation:
     """A conversation is only reachable by the same channel and customer that started it."""
     conversation = db.get(Conversation, conversation_id)
-    if conversation is None or conversation.channel != channel or conversation.customer_ref != customer_ref:
+    if (conversation is None or conversation.channel != channel or conversation.customer_ref != customer_ref
+            or conversation.customer_deleted_at is not None):
         raise NotFoundError("Conversation not found.")
     return conversation
 
@@ -95,10 +97,11 @@ def _within_budget(turns: list[ChatTurn], max_chars: int) -> list[ChatTurn]:
     return turns
 
 
-def _ai_reply(llm: LLMClient, channel: str, history: list[ChatTurn], ctx: ToolContext) -> str:
+def _ai_reply(llm: LLMClient, channel: str, history: list[ChatTurn], ctx: ToolContext, memory: str) -> str:
     settings = get_settings()
     reply_text = run_agent(
-        llm, channel, history, settings.max_history_messages, ctx=ctx, max_rounds=settings.max_tool_rounds
+        llm, channel, history, settings.max_history_messages, ctx=ctx, max_rounds=settings.max_tool_rounds,
+        memory=memory
     )
     # The model must never echo the internal reference notes added in _model_view.
     reply_text = "\n".join(line for line in reply_text.splitlines() if not line.strip().startswith("[reference:")).strip()
@@ -151,7 +154,7 @@ def handle_customer_message(
     history = load_history(db, conversation.id, settings.max_history_messages)
     ctx = ToolContext(db=db, channel=channel, conversation_id=conversation.id)
     try:
-        reply_text = _ai_reply(llm, channel, history, ctx)
+        reply_text = _ai_reply(llm, channel, history, ctx, get_notes(db, channel, conversation.customer_ref))
     except AppError as exc:
         if ctx.booking_result is None:
             # Let the caller keep using this conversation when it retries.

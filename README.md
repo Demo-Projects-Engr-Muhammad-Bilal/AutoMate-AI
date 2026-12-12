@@ -108,3 +108,10 @@ Backups are manual (`scripts/backup_database.py`): see
 ## Deployment
 
 See [`docs/deployment/README.md`](docs/deployment/README.md).
+
+## Customer memory
+
+The assistant keeps short notes per customer (website browser or WhatsApp number), rewrites them as the
+conversation develops and reads them in later chats. "Delete chat" on the website hides that browser's chats
+from the customer and the assistant and removes its notes; staff keep the record, and test-drive requests
+stay. Long numbers (phone, ID, card) are never stored in notes.

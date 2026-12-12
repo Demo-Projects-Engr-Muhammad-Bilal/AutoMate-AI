@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ApiError, getConversation, sendChatMessage, warmUpBackend, type ChatMessage, type ConversationStatus } from "@/lib/api";
-import { getSessionId, getStoredConversationId, storeConversationId } from "@/lib/chat-session";
+import { ApiError, deleteChat, getConversation, sendChatMessage, warmUpBackend, type ChatMessage, type ConversationStatus } from "@/lib/api";
+import { forgetVisitor, getSessionId, getStoredConversationId, hasChatHistory, storeConversationId } from "@/lib/chat-session";
 
 const SLOW_HINT_MS = 8_000;
 const POLL_MS = 5_000;
@@ -21,12 +21,15 @@ export function useChat(onAccepted?: () => void) {
   const [lastFailed, setLastFailed] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const [status, setStatus] = useState<ConversationStatus>("active");
+  const [remembered, setRemembered] = useState(false);
   const conversationId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
 
   // Restore this browser's conversation, if any.
   useEffect(() => {
     sessionId.current = getSessionId();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is only readable after hydration
+    setRemembered(hasChatHistory());
     const stored = getStoredConversationId();
     if (!stored) {
       warmUpBackend(); // nothing to restore: still wake the backend before the first message
@@ -97,6 +100,7 @@ export function useChat(onAccepted?: () => void) {
         });
         conversationId.current = res.conversation_id;
         storeConversationId(res.conversation_id);
+        setRemembered(true);
         setStatus(res.status ?? "active");
         if (res.reply) setMessages((prev) => [...prev, res.reply as ChatMessage]);
       } catch (err) {
@@ -139,5 +143,19 @@ export function useChat(onAccepted?: () => void) {
   }
 
 
-  return { messages, sending, error, lastFailed, slow, status, awaitingTeam, send, reset };
+  /** Ask the showroom to forget this browser. Nothing is cleared here unless it did. */
+  async function forget() {
+    try {
+      await deleteChat(sessionId.current ?? getSessionId());
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "We couldn't delete your chat. Please try again.");
+      return;
+    }
+    forgetVisitor();
+    sessionId.current = getSessionId();
+    reset();
+    setRemembered(false);
+  }
+
+  return { messages, sending, error, lastFailed, slow, status, awaitingTeam, remembered, send, reset, forget };
 }

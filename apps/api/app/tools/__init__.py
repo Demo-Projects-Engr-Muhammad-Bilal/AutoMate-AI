@@ -54,7 +54,7 @@ def register_tool(name: str, description: str, parameters: dict):
 
 
 def tool_specs() -> list[ToolSpec]:
-    from app.tools import handover, inventory, knowledge, test_drive  # noqa: F401  (register)
+    from app.tools import handover, inventory, knowledge, memory, test_drive  # noqa: F401  (register)
 
     return [t.spec for t in TOOLS.values()]
 

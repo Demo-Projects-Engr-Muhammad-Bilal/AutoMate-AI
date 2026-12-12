@@ -10,10 +10,12 @@ from app.schemas.chat import ChatRequest, ChatResponse, ConversationOut, Message
 from app.services import rate_limit
 from app.services.conversation import get_customer_conversation, handle_customer_message
 from app.services.llm import LLMClient, get_llm_client
+from app.services.memory import forget_website_customer
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+SessionId = Annotated[str, Query(min_length=16, max_length=120, pattern=r"^[A-Za-z0-9_-]+$")]
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -39,7 +41,13 @@ def send_chat_message(
 def read_conversation(
     conversation_id: uuid.UUID,
     db: DbSession,
-    session_id: Annotated[str, Query(min_length=16, max_length=120, pattern=r"^[A-Za-z0-9_-]+$")],
+    session_id: SessionId,
 ) -> ConversationOut:
     conversation = get_customer_conversation(db, conversation_id, "website", session_id)
     return ConversationOut.model_validate(conversation)
+
+
+@router.delete("/chat", status_code=204, dependencies=[Depends(limit_public_reads)])
+def delete_chat(db: DbSession, session_id: SessionId) -> None:
+    """Forget this browser: its chats and the assistant's notes about it."""
+    forget_website_customer(db, session_id)
