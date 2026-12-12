@@ -37,5 +37,7 @@ describe("LoginForm", () => {
     await user.type(screen.getByLabelText("Password"), "pw");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+    // the button keeps saying what is happening until the dashboard takes over
+    expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled();
   });
 });

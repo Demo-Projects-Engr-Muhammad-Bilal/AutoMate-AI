@@ -89,6 +89,7 @@
    "needs attention" (amber) and is used sparingly as small text and dots.
    ------------------------------------------------------------------ */
 :root {
+  color-scheme: light;
   --background: oklch(0.975 0.002 100);
   --foreground: oklch(0.2 0.004 100);
   --card: oklch(1 0 0);
@@ -139,6 +140,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.17 0.003 100);
   --foreground: oklch(0.93 0.004 100);
   --card: oklch(0.205 0.003 100);
@@ -208,6 +210,34 @@
   ::selection {
     background: oklch(from var(--primary) l c h / 0.2);
   }
+
+  /* One scrollbar everywhere, drawn from the theme: a rounded thumb, no track, no arrow buttons.
+     Chrome ignores these pseudo-elements once scrollbar-color is set, so that is only for Firefox. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--primary) 70%, transparent); }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
+    }
+  }
+
+  /* Anything you can press says so with the cursor. */
+  button:not(:disabled), [role="button"], [role="tab"], [role="menuitem"], [role="option"],
+  select:not(:disabled), summary, input[type="file"], input[type="checkbox"], input[type="radio"] {
+    cursor: pointer;
+  }
+  a {
+    transition: color 0.15s ease, opacity 0.15s ease;
+  }
 }
 
 /* Type scale: Corben for the wordmark and titles (kept modest), Figtree for everything operational. */
@@ -254,6 +284,10 @@
     font-size: 0.75rem;
     line-height: 1.35;
   }
+  @media (hover: hover) {
+    .t-display, .t-h1, .t-h2 { transition: color 0.2s ease; }
+    .t-display:hover, .t-h1:hover, .t-h2:hover { color: var(--primary); }
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -271,26 +305,10 @@
   .scroll-x::-webkit-scrollbar {
     display: none;
   }
-  /* Quiet scrollbar: transparent track blending into the surface, subtle thumb, no arrow buttons. */
+  /* The chat log keeps room for its scrollbar, and scrolling stops at its ends. */
   .scroll-quiet {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
-  }
-  .scroll-quiet:hover {
-    scrollbar-color: color-mix(in oklab, var(--foreground) 38%, transparent) transparent;
-  }
-  @supports not (scrollbar-color: auto) {
-    .scroll-quiet::-webkit-scrollbar { width: 10px; background: transparent; }
-    .scroll-quiet::-webkit-scrollbar-track { background: transparent; }
-    .scroll-quiet::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-    .scroll-quiet::-webkit-scrollbar-thumb {
-      background: color-mix(in oklab, var(--foreground) 25%, transparent);
-      border-radius: 999px;
-      border: 3px solid transparent;
-      background-clip: content-box;
-    }
   }
 }
 

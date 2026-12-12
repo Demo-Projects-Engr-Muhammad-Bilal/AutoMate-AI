@@ -13,8 +13,8 @@ import { adminLogin, errorMessage } from "@/lib/admin-api";
 export function AuthCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <div className="rise-in">
-      <h1 className="t-h1">{title}</h1>
-      <p className="mt-2 mb-7 text-[0.9375rem] text-muted-foreground">{description}</p>
+      <h1 className="t-h1 text-center">{title}</h1>
+      <p className="mt-2 mb-7 text-center text-[0.9375rem] text-muted-foreground">{description}</p>
       {children}
     </div>
   );
@@ -33,10 +33,9 @@ export function LoginForm() {
     setError(null);
     try {
       await adminLogin(email.trim(), password);
-      router.replace("/admin");
+      router.replace("/admin"); // stay "Signing in…" until the dashboard replaces this page
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
       setBusy(false);
       setPassword("");
     }
@@ -59,8 +58,13 @@ export function LoginForm() {
           </Alert>
         )}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          {busy ? "Signing in… (the server may take a minute to wake up)" : "Sign in"}
+          {busy ? "Signing in…" : "Sign in"}
         </Button>
+        {busy && (
+          <p role="status" className="text-center text-xs text-muted-foreground">
+            The first sign-in can take a minute while the server wakes up.
+          </p>
+        )}
         <p className="text-center text-xs">
           <Link href="/admin/forgot-password" className="text-primary underline-offset-4 hover:underline">
             Forgot your password?
